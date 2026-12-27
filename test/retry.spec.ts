@@ -1,6 +1,8 @@
 import { describe, it, expect, vi } from "vitest";
+import { APICallError, NoObjectGeneratedError } from "ai";
 import {
   isRetryableError,
+  LlmOutputError,
   sleep,
   randomJitter,
   withRetry,
@@ -33,6 +35,31 @@ describe("isRetryableError", () => {
 
   it("returns true for internal error messages", () => {
     expect(isRetryableError(new Error("internal server error"))).toBe(true);
+  });
+
+  it("returns true for 'too many requests' messages", () => {
+    expect(isRetryableError(new Error("Too many requests"))).toBe(true);
+  });
+
+  it("does not treat words containing 'rate' as rate limiting", () => {
+    expect(isRetryableError(new Error("Could not be generated"))).toBe(false);
+  });
+
+  it.each([
+    [429, true],
+    [503, true],
+    [400, false],
+    [401, false],
+  ])("classifies API status %i as retryable=%s", (statusCode, expected) => {
+    const error = new APICallError({ message: "x", url: "u", requestBodyValues: {}, statusCode });
+    expect(isRetryableError(error)).toBe(expected);
+  });
+
+  it("returns true for unusable model output", () => {
+    expect(isRetryableError(new LlmOutputError("Expected 3-5 learning units"))).toBe(true);
+    expect(
+      isRetryableError(new NoObjectGeneratedError({ response: undefined!, usage: undefined!, finishReason: "stop" })),
+    ).toBe(true);
   });
 
   it("returns false for validation errors", () => {

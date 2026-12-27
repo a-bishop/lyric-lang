@@ -25,7 +25,8 @@ Given a song's lyrics, source language, and target language, it:
   "lyrics": "Para bailar la bamba..."
 }
 ```
-- Returns: `{ "jobId": "...", "status": "pending" }`
+- `lyrics`, `sourceLanguage` and `targetLanguage` are required; lyrics are limited to 20,000 characters
+- Returns: `202` with `{ "jobId": "...", "status": "pending" }`; the job runs in the background via a Cloudflare Queue
 
 **GET /jobs/:id**
 - Check job status and get results
@@ -49,6 +50,13 @@ Given a song's lyrics, source language, and target language, it:
 # Install dependencies
 npm install
 
+# Typecheck and run tests (CI runs both on every pull request)
+npm run typecheck
+npm test
+
+# Apply database migrations (before deploying)
+npx wrangler d1 migrations apply lyric-lang --remote
+
 # Deploy to Cloudflare
 npx wrangler deploy
 
@@ -59,10 +67,9 @@ npx wrangler secret put API_KEY
 
 ## TODOs / Future Work
 
-- [ ] Cloudflare Queue for async processing (when 3+ LLM calls needed)
+- [x] Cloudflare Queue for async processing
 - [ ] Audio input via Whisper transcription
 - [ ] Knowledge graph / prerequisite tracking ("don't re-teach subjunctive")
-- [ ] Multi-tenant support with D1 isolation
 - [ ] FSRS spaced repetition algorithm (replace hardcoded intervals)
 - [ ] Eval harness (run prompt versions against golden dataset)
 - [ ] Web UI (Hono serves static, or separate Pages project)

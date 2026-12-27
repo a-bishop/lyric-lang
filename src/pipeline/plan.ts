@@ -1,10 +1,8 @@
-import { generateObject } from "ai";
 import { z } from "zod";
 import { PROMPT_VERSIONS, PLAN_SYSTEM_PROMPT } from "./prompts";
-import { createGroqClient, GROQ_MODEL } from "./llm-client";
-import { withRetry } from "./retry";
+import { generateValidated, type LlmLog, type OnRejected } from "./generate";
 import type { SongInput, ExtractedConcepts, LearningPlan, Env } from "../types";
-import { createLogger } from "../logger";
+import { createLogger, type Logger } from "../logger";
 
 const ExerciseSchema = z.object({
   type: z.enum(["gap-fill", "translation", "multiple-choice", "free-write"]),
@@ -33,13 +31,11 @@ const LearningPlanSchema = z.object({
   units: z.array(LearningUnitSchema),
 });
 
-const MAX_RETRIES = 3;
-
 function validateLearningPlan(
   plan: LearningPlan,
   concepts: ExtractedConcepts,
-  logger: ReturnType<typeof createLogger>
-): { valid: boolean; errors: string[] } {
+  logger: Logger
+): string[] {
   const errors: string[] = [];
 
   if (plan.units.length === 0) {
@@ -91,35 +87,22 @@ function validateLearningPlan(
     }
   }
 
-  const valid = errors.length === 0;
-  if (!valid) {
-    logger.warn("Post-validation failed", { errors, unitsCount: plan.units.length });
-  }
-  return { valid, errors };
+  return errors;
 }
 
 export interface PlanResult {
   plan: LearningPlan;
-  log: {
-    promptVersion: string;
-    modelId: string;
-    inputTokens: number;
-    outputTokens: number;
-    durationMs: number;
-    rawRequest: string;
-    rawResponse: string;
-  };
+  log: LlmLog;
 }
 
 export async function generatePlan(
   song: SongInput,
   concepts: ExtractedConcepts,
   env: Env,
-  jobId?: string
+  jobId?: string,
+  onRejected?: OnRejected
 ): Promise<PlanResult> {
   const logger = createLogger(jobId);
-  const openai = createGroqClient(env.GROQ_API_KEY);
-  const model = GROQ_MODEL;
 
   const userPrompt = `Song: "${song.title}" by ${song.artist}
 Source language: ${song.sourceLanguage}
@@ -137,50 +120,21 @@ Create a learning plan with 3-5 units. Each unit MUST have these exact fields:
 - exercises: array with {type, prompt, answer, hint}
 - reviewSchedule: {initialReviewDays: number, intervals: array of numbers}`;
 
-  return withRetry(
-    async () => {
-      const start = Date.now();
+  const { output: plan, log } = await generateValidated({
+    apiKey: env.GROQ_API_KEY,
+    schema: LearningPlanSchema,
+    system: PLAN_SYSTEM_PROMPT,
+    prompt: userPrompt,
+    promptVersion: PROMPT_VERSIONS.plan,
+    validate: (output) => validateLearningPlan(output, concepts, logger),
+    logger,
+    onRejected,
+  });
 
-      const result = await generateObject({
-        model: openai(model),
-        schema: LearningPlanSchema,
-        system: PLAN_SYSTEM_PROMPT,
-        prompt: userPrompt,
-      });
+  logger.info("Plan generation successful", {
+    unitsCount: plan.units.length,
+    estimatedHours: plan.estimatedHours,
+  });
 
-      const durationMs = Date.now() - start;
-      const plan = result.object;
-
-      const validation = validateLearningPlan(plan, concepts, logger);
-      if (!validation.valid) {
-        throw new Error(`Validation failed: ${validation.errors.join("; ")}`);
-      }
-
-      logger.info("Plan generation successful", {
-        unitsCount: plan.units.length,
-        estimatedHours: plan.estimatedHours,
-      });
-
-      return {
-        plan,
-        log: {
-          promptVersion: PROMPT_VERSIONS.plan,
-          modelId: model,
-          inputTokens: result.usage.inputTokens ?? 0,
-          outputTokens: result.usage.outputTokens ?? 0,
-          durationMs,
-          rawRequest: JSON.stringify({ model, system: PLAN_SYSTEM_PROMPT, prompt: userPrompt }),
-          rawResponse: JSON.stringify(result.response),
-        },
-      };
-    },
-    {
-      maxRetries: MAX_RETRIES,
-      onRetry: (attempt, error) => {
-        logger.warn(`Plan generation retry ${attempt}/${MAX_RETRIES}`, {
-          error: error.message,
-        });
-      },
-    },
-  );
+  return { plan, log };
 }

@@ -60,5 +60,7 @@ export const llmLogs = sqliteTable("llm_logs", {
   durationMs: integer("duration_ms"),
   rawRequest: text("raw_request").notNull(),
   rawResponse: text("raw_response").notNull(),
+  /** Why the response was rejected; null when it was used. */
+  error: text("error"),
   createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
 });

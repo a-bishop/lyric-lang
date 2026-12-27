@@ -1,0 +1,1 @@
+ALTER TABLE `llm_logs` ADD `error` text;
