@@ -1,7 +1,8 @@
-import { env, createExecutionContext, waitOnExecutionContext } from 'cloudflare:test';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { applyD1Migrations, env, createExecutionContext } from 'cloudflare:test';
+import { beforeAll, describe, it, expect, vi } from 'vitest';
 
 import worker from '../src/index';
+import { MAX_LYRICS_LENGTH } from '../src/validation';
 
 const IncomingRequest = Request<unknown, IncomingRequestCfProperties>;
 
@@ -15,15 +16,9 @@ const VALID_BODY = {
 	lyrics: 'Para bailar la bamba se necesita una poca de gracia',
 };
 
-async function applyMigrations(db: D1Database) {
-	await db.exec(`CREATE TABLE IF NOT EXISTS jobs (id text PRIMARY KEY NOT NULL, status text DEFAULT 'pending' NOT NULL, created_at integer NOT NULL, updated_at integer NOT NULL, error_message text, retry_count integer DEFAULT 0 NOT NULL)`);
-	await db.exec(`CREATE TABLE IF NOT EXISTS song_inputs (id text PRIMARY KEY NOT NULL, job_id text NOT NULL, title text NOT NULL, artist text NOT NULL, source_language text NOT NULL, target_language text NOT NULL, lyrics text NOT NULL, genre text, created_at integer NOT NULL, FOREIGN KEY (job_id) REFERENCES jobs(id))`);
-	await db.exec(`CREATE TABLE IF NOT EXISTS extracted_concepts (id text PRIMARY KEY NOT NULL, job_id text NOT NULL, prompt_version text NOT NULL, data text NOT NULL, created_at integer NOT NULL, FOREIGN KEY (job_id) REFERENCES jobs(id))`);
-	await db.exec(`CREATE TABLE IF NOT EXISTS learning_plans (id text PRIMARY KEY NOT NULL, job_id text NOT NULL, prompt_version text NOT NULL, data text NOT NULL, created_at integer NOT NULL, FOREIGN KEY (job_id) REFERENCES jobs(id))`);
-	await db.exec(`CREATE TABLE IF NOT EXISTS llm_logs (id text PRIMARY KEY NOT NULL, job_id text NOT NULL, stage text NOT NULL, prompt_version text NOT NULL, model_id text NOT NULL, input_tokens integer, output_tokens integer, duration_ms integer, raw_request text NOT NULL, raw_response text NOT NULL, created_at integer NOT NULL, FOREIGN KEY (job_id) REFERENCES jobs(id))`);
-}
+beforeAll(() => applyD1Migrations(env.DB, env.TEST_MIGRATIONS));
 
-async function fetchWorker(path: string, init?: RequestInit) {
+async function fetchWorker(path: string, init?: RequestInit<IncomingRequestCfProperties>) {
 	const request = new IncomingRequest(`http://localhost${path}`, init);
 	const ctx = createExecutionContext();
 	const response = await worker.fetch(request, env, ctx);
@@ -41,10 +36,6 @@ describe('GET /health', () => {
 });
 
 describe('POST /ingest', () => {
-	beforeEach(async () => {
-		await applyMigrations(env.DB);
-	});
-
 	it('returns 401 without auth header', async () => {
 		const res = await fetchWorker('/ingest', {
 			method: 'POST',
@@ -63,6 +54,39 @@ describe('POST /ingest', () => {
 			headers: { ...AUTH_HEADER, Authorization: 'Bearer wrong-key', 'Content-Type': 'application/json' },
 		});
 		expect(res.status).toBe(401);
+	});
+
+	it('rejects every token when API_KEY is not configured', async () => {
+		const request = new IncomingRequest('http://localhost/jobs/x', { headers: { Authorization: 'Bearer undefined' } });
+		const res = await worker.fetch(request, { ...env, API_KEY: undefined as unknown as string }, createExecutionContext());
+		expect(res.status).toBe(401);
+	});
+
+	it.each([
+		['lyrics over the limit', { ...VALID_BODY, lyrics: 'a'.repeat(MAX_LYRICS_LENGTH + 1) }],
+		['blank lyrics', { ...VALID_BODY, lyrics: '   ' }],
+		['non-string lyrics', { ...VALID_BODY, lyrics: 42 }],
+		['a non-object body', null],
+	])('returns 400 for %s', async (_name, body) => {
+		const res = await fetchWorker('/ingest', {
+			method: 'POST',
+			body: JSON.stringify(body),
+			headers: { ...AUTH_HEADER, 'Content-Type': 'application/json' },
+		});
+		expect(res.status).toBe(400);
+	});
+
+	it('accepts lyrics at the limit and queues only the job ID', async () => {
+		const send = vi.fn();
+		const request = new IncomingRequest('http://localhost/ingest', {
+			method: 'POST',
+			body: JSON.stringify({ ...VALID_BODY, lyrics: 'a'.repeat(MAX_LYRICS_LENGTH) }),
+			headers: { ...AUTH_HEADER, 'Content-Type': 'application/json' },
+		});
+		const res = await worker.fetch(request, { ...env, JOB_QUEUE: { send } as unknown as Queue }, createExecutionContext());
+		expect(res.status).toBe(202);
+		const { jobId } = await res.json<{ jobId: string }>();
+		expect(send).toHaveBeenCalledExactlyOnceWith({ jobId });
 	});
 
 	it('returns 400 for invalid JSON', async () => {
@@ -122,10 +146,6 @@ describe('POST /ingest', () => {
 });
 
 describe('GET /jobs/:id', () => {
-	beforeEach(async () => {
-		await applyMigrations(env.DB);
-	});
-
 	it('returns 401 without auth', async () => {
 		const res = await fetchWorker('/jobs/nonexistent');
 		expect(res.status).toBe(401);

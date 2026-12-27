@@ -42,19 +42,13 @@ Retrieve API references and limits from:
 *** Fatal uncaught kj::Exception: kj/async-io-unix.c++:945: failed: ::bind(sockfd, &addr.generic, addrlen): Can't assign requested address; toString() = 1.1.1.1:8787
 ```
 
-**What works:**
-- `--ip 0.0.0.0` sometimes helps
-- `--remote` to use actual Cloudflare resources
-- Deploy directly: `npx wrangler deploy`
+`npm test` is affected too: it hangs at "Starting isolated runtimes" with no error, sometimes only on some runs.
 
-**Likely causes:** VPN, firewall, security software (Little Snitch), or macOS network config interfering with workerd's internal loopback communication. The issue is in workerd's internal proxy, not the user code.
+**Cause:** a `1.1.1.1 localhost` line in `/etc/hosts`. workerd resolves `localhost` and can pick that address instead of `127.0.0.1`.
 
-**Debugging steps:**
-1. `lsof -iTCP:8787` - check if port is bound
-2. `nc -zv 127.0.0.1 8787` - verify connectivity
-3. Try simple worker (returns "hello") to isolate app issues
-4. Try disabling VPN/firewall
-5. If all fails: use `--remote` or deploy to test
+**Check:** `grep localhost /etc/hosts` should list only `127.0.0.1` and `::1`.
+
+**Fix:** remove the `1.1.1.1 localhost` line (needs sudo).
 
 ## AI SDK v5 Notes
 

@@ -1,12 +1,18 @@
+import { APICallError, NoObjectGeneratedError } from "ai";
+
+/** The model responded, but its output failed our own checks. */
+export class LlmOutputError extends Error {
+  override name = "LlmOutputError";
+}
+
+const TRANSIENT_MESSAGE =
+  /\b(429|500|502|503|504)\b|rate.?limit|too many requests|timeout|timed out|internal (server )?error/i;
+
 export function isRetryableError(error: unknown): boolean {
-  if (error instanceof Error) {
-    const message = error.message.toLowerCase();
-    if (message.includes("429") || message.includes("rate")) return true;
-    if (message.includes("500") || message.includes("502") || message.includes("503")) return true;
-    if (message.includes("timeout") || message.includes("timed out")) return true;
-    if (message.includes("internal") && message.includes("error")) return true;
-  }
-  return false;
+  if (APICallError.isInstance(error)) return error.isRetryable;
+  // Output varies between calls, so asking again can succeed.
+  if (error instanceof LlmOutputError || NoObjectGeneratedError.isInstance(error)) return true;
+  return error instanceof Error && TRANSIENT_MESSAGE.test(error.message);
 }
 
 export function sleep(ms: number): Promise<void> {

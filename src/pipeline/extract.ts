@@ -1,8 +1,6 @@
-import { generateObject } from "ai";
 import { z } from "zod";
 import { PROMPT_VERSIONS, EXTRACT_SYSTEM_PROMPT } from "./prompts";
-import { createGroqClient, GROQ_MODEL } from "./llm-client";
-import { withRetry } from "./retry";
+import { generateValidated, type LlmLog, type OnRejected } from "./generate";
 import type { SongInput, ExtractedConcepts, Env } from "../types";
 import { createLogger } from "../logger";
 
@@ -28,13 +26,10 @@ const ExtractedConceptsSchema = z.object({
   culturalNotes: z.array(z.string()),
 });
 
-const MAX_RETRIES = 3;
-
 function validateExtractedConcepts(
   concepts: ExtractedConcepts,
-  lyrics: string,
-  logger: ReturnType<typeof createLogger>
-): { valid: boolean; errors: string[] } {
+  lyrics: string
+): string[] {
   const errors: string[] = [];
   const wordCount = lyrics.split(/\s+/).filter(Boolean).length;
 
@@ -64,36 +59,21 @@ function validateExtractedConcepts(
     }
   }
 
-  const valid = errors.length === 0;
-  if (!valid) {
-    logger.warn("Post-validation failed", { errors, vocabularyCount: concepts.vocabulary.length });
-  }
-  return { valid, errors };
+  return errors;
 }
 
 export interface ExtractionResult {
   concepts: ExtractedConcepts;
-  log: {
-    promptVersion: string;
-    modelId: string;
-    inputTokens: number;
-    outputTokens: number;
-    durationMs: number;
-    rawRequest: string;
-    rawResponse: string;
-  };
+  log: LlmLog;
 }
 
 export async function extractConcepts(
   song: SongInput,
   env: Env,
-  jobId?: string
+  jobId?: string,
+  onRejected?: OnRejected
 ): Promise<ExtractionResult> {
   const logger = createLogger(jobId);
-  logger.info("Starting extraction", { hasGroqKey: !!env.GROQ_API_KEY, keyLength: env.GROQ_API_KEY?.length });
-
-  const openai = createGroqClient(env.GROQ_API_KEY);
-  const model = GROQ_MODEL;
 
   const userPrompt = `Song: "${song.title}" by ${song.artist}${song.genre ? ` (${song.genre})` : ""}
 Source language: ${song.sourceLanguage}
@@ -104,53 +84,22 @@ ${song.lyrics}
 
 Extract vocabulary (prioritizing slang, idioms, colloquial), grammar patterns, cultural notes. Estimate CEFR level.`;
 
-  return withRetry(
-    async () => {
-      const start = Date.now();
-      logger.info("Calling Groq", { model, promptLength: userPrompt.length });
+  const { output: concepts, log } = await generateValidated({
+    apiKey: env.GROQ_API_KEY,
+    schema: ExtractedConceptsSchema,
+    system: EXTRACT_SYSTEM_PROMPT,
+    prompt: userPrompt,
+    promptVersion: PROMPT_VERSIONS.extract,
+    validate: (output) => validateExtractedConcepts(output, song.lyrics),
+    logger,
+    onRejected,
+  });
 
-      const result = await generateObject({
-        model: openai(model),
-        schema: ExtractedConceptsSchema,
-        system: EXTRACT_SYSTEM_PROMPT,
-        prompt: userPrompt,
-      });
+  logger.info("Extraction successful", {
+    vocabularyCount: concepts.vocabulary.length,
+    grammarCount: concepts.grammarPatterns.length,
+    level: concepts.level,
+  });
 
-      const durationMs = Date.now() - start;
-      const concepts = result.object;
-
-      const validation = validateExtractedConcepts(concepts, song.lyrics, logger);
-      if (!validation.valid) {
-        throw new Error(`Validation failed: ${validation.errors.join("; ")}`);
-      }
-
-      logger.info("Extraction successful", {
-        vocabularyCount: concepts.vocabulary.length,
-        grammarCount: concepts.grammarPatterns.length,
-        level: concepts.level,
-      });
-
-      const usage = await result.usage;
-      return {
-        concepts,
-        log: {
-          promptVersion: PROMPT_VERSIONS.extract,
-          modelId: model,
-          inputTokens: usage.inputTokens ?? 0,
-          outputTokens: usage.outputTokens ?? 0,
-          durationMs,
-          rawRequest: JSON.stringify({ model, system: EXTRACT_SYSTEM_PROMPT, prompt: userPrompt }),
-          rawResponse: JSON.stringify(result.response),
-        },
-      };
-    },
-    {
-      maxRetries: MAX_RETRIES,
-      onRetry: (attempt, error) => {
-        logger.warn(`Extraction retry ${attempt}/${MAX_RETRIES}`, {
-          error: error.message,
-        });
-      },
-    },
-  );
+  return { concepts, log };
 }

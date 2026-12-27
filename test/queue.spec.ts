@@ -1,5 +1,5 @@
-import { env, createExecutionContext, createMessageBatch, getQueueResult } from 'cloudflare:test';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { applyD1Migrations, env, createExecutionContext, createMessageBatch, getQueueResult } from 'cloudflare:test';
+import { beforeAll, describe, it, expect, vi } from 'vitest';
 
 // Mock the pipeline to prevent real LLM calls
 vi.mock('../src/pipeline/extract', () => ({
@@ -43,51 +43,40 @@ vi.mock('../src/pipeline/plan', () => ({
 
 import worker from '../src/index';
 
-async function applyMigrations(db: D1Database) {
-	await db.exec(`CREATE TABLE IF NOT EXISTS jobs (id text PRIMARY KEY NOT NULL, status text DEFAULT 'pending' NOT NULL, created_at integer NOT NULL, updated_at integer NOT NULL, error_message text, retry_count integer DEFAULT 0 NOT NULL)`);
-	await db.exec(`CREATE TABLE IF NOT EXISTS song_inputs (id text PRIMARY KEY NOT NULL, job_id text NOT NULL, title text NOT NULL, artist text NOT NULL, source_language text NOT NULL, target_language text NOT NULL, lyrics text NOT NULL, genre text, created_at integer NOT NULL, FOREIGN KEY (job_id) REFERENCES jobs(id))`);
-	await db.exec(`CREATE TABLE IF NOT EXISTS extracted_concepts (id text PRIMARY KEY NOT NULL, job_id text NOT NULL, prompt_version text NOT NULL, data text NOT NULL, created_at integer NOT NULL, FOREIGN KEY (job_id) REFERENCES jobs(id))`);
-	await db.exec(`CREATE TABLE IF NOT EXISTS learning_plans (id text PRIMARY KEY NOT NULL, job_id text NOT NULL, prompt_version text NOT NULL, data text NOT NULL, created_at integer NOT NULL, FOREIGN KEY (job_id) REFERENCES jobs(id))`);
-	await db.exec(`CREATE TABLE IF NOT EXISTS llm_logs (id text PRIMARY KEY NOT NULL, job_id text NOT NULL, stage text NOT NULL, prompt_version text NOT NULL, model_id text NOT NULL, input_tokens integer, output_tokens integer, duration_ms integer, raw_request text NOT NULL, raw_response text NOT NULL, created_at integer NOT NULL, FOREIGN KEY (job_id) REFERENCES jobs(id))`);
+beforeAll(() => applyD1Migrations(env.DB, env.TEST_MIGRATIONS));
+
+type QueueMessage = { jobId: string };
+
+async function seedJob(jobId: string, { status = 'pending', retryCount = 0, lyrics = 'hola mundo' } = {}) {
+	const now = Math.floor(Date.now() / 1000);
+	await env.DB.batch([
+		env.DB.prepare('INSERT INTO jobs (id, status, created_at, updated_at, retry_count) VALUES (?, ?, ?, ?, ?)').bind(jobId, status, now, now, retryCount),
+		env.DB.prepare(
+			'INSERT INTO song_inputs (id, job_id, title, artist, source_language, target_language, lyrics, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+		).bind(`song-${jobId}`, jobId, 'Test', 'Test', 'es', 'en', lyrics, now),
+	]);
 }
 
-interface QueueMessage {
-	jobId: string;
-	input: {
-		title: string;
-		artist: string;
-		sourceLanguage: string;
-		targetLanguage: string;
-		lyrics: string;
-		genre?: string;
-	};
+async function deliver(jobId: string) {
+	const batch = createMessageBatch<QueueMessage>('lyric-jobs', [{ id: `msg-${jobId}`, timestamp: new Date(), attempts: 1, body: { jobId } }]);
+	await worker.queue(batch, env);
+	return getQueueResult(batch, createExecutionContext());
+}
+
+async function count(table: string, jobId: string) {
+	return env.DB.prepare(`SELECT count(*) FROM ${table} WHERE job_id = ?`).bind(jobId).first<number>('count(*)');
 }
 
 describe('Queue consumer', () => {
-	beforeEach(async () => {
-		await applyMigrations(env.DB);
-	});
-
 	it('processes a job message and marks it complete', async () => {
 		const jobId = 'queue-test-1';
-		const now = Math.floor(Date.now() / 1000);
-		await env.DB.prepare(
-			'INSERT INTO jobs (id, status, created_at, updated_at, retry_count) VALUES (?, ?, ?, ?, ?)'
-		).bind(jobId, 'pending', now, now, 0).run();
-
-		const input = {
-			title: 'La Bamba',
-			artist: 'Ritchie Valens',
-			sourceLanguage: 'es',
-			targetLanguage: 'en',
-			lyrics: 'Para bailar la bamba se necesita una poca de gracia',
-		};
+		await seedJob(jobId);
 
 		const batch = createMessageBatch<QueueMessage>('lyric-jobs', [
-			{ id: 'msg-1', timestamp: new Date(), attempts: 1, body: { jobId, input } },
+			{ id: 'msg-1', timestamp: new Date(), attempts: 1, body: { jobId } },
 		]);
 		const ctx = createExecutionContext();
-		await worker.queue(batch, env, ctx);
+		await worker.queue(batch, env);
 		const result = await getQueueResult(batch, ctx);
 
 		expect(result.outcome).toBe('ok');
@@ -120,10 +109,7 @@ describe('Queue consumer', () => {
 		const mockedExtract = vi.mocked(extractConcepts);
 
 		const jobId = 'queue-test-status';
-		const now = Math.floor(Date.now() / 1000);
-		await env.DB.prepare(
-			'INSERT INTO jobs (id, status, created_at, updated_at, retry_count) VALUES (?, ?, ?, ?, ?)'
-		).bind(jobId, 'pending', now, now, 0).run();
+		await seedJob(jobId);
 
 		let statusDuringProcessing: string | null = null;
 		mockedExtract.mockImplementationOnce(async () => {
@@ -147,14 +133,11 @@ describe('Queue consumer', () => {
 				id: 'msg-status',
 				timestamp: new Date(),
 				attempts: 1,
-				body: {
-					jobId,
-					input: { title: 'Test', artist: 'Test', sourceLanguage: 'es', targetLanguage: 'en', lyrics: 'hola mundo' },
-				},
+				body: { jobId },
 			},
 		]);
 		const ctx = createExecutionContext();
-		await worker.queue(batch, env, ctx);
+		await worker.queue(batch, env);
 		await getQueueResult(batch, ctx);
 
 		expect(statusDuringProcessing).toBe('processing');
@@ -166,24 +149,18 @@ describe('Queue consumer', () => {
 		mockedExtract.mockRejectedValueOnce(new Error('LLM timeout'));
 
 		const jobId = 'queue-test-retry';
-		const now = Math.floor(Date.now() / 1000);
-		await env.DB.prepare(
-			'INSERT INTO jobs (id, status, created_at, updated_at, retry_count) VALUES (?, ?, ?, ?, ?)'
-		).bind(jobId, 'pending', now, now, 0).run();
+		await seedJob(jobId);
 
 		const batch = createMessageBatch<QueueMessage>('lyric-jobs', [
 			{
 				id: 'msg-retry',
 				timestamp: new Date(),
 				attempts: 1,
-				body: {
-					jobId,
-					input: { title: 'Test', artist: 'Test', sourceLanguage: 'es', targetLanguage: 'en', lyrics: 'hola mundo' },
-				},
+				body: { jobId },
 			},
 		]);
 		const ctx = createExecutionContext();
-		await worker.queue(batch, env, ctx);
+		await worker.queue(batch, env);
 		const result = await getQueueResult(batch, ctx);
 
 		// Individual message should be retried
@@ -201,25 +178,18 @@ describe('Queue consumer', () => {
 		mockedExtract.mockRejectedValueOnce(new Error('LLM timeout'));
 
 		const jobId = 'queue-test-maxretry';
-		const now = Math.floor(Date.now() / 1000);
-		// Already at retry count 3 (max)
-		await env.DB.prepare(
-			'INSERT INTO jobs (id, status, created_at, updated_at, retry_count) VALUES (?, ?, ?, ?, ?)'
-		).bind(jobId, 'pending', now, now, 3).run();
+		await seedJob(jobId, { retryCount: 3 });
 
 		const batch = createMessageBatch<QueueMessage>('lyric-jobs', [
 			{
 				id: 'msg-maxretry',
 				timestamp: new Date(),
 				attempts: 4,
-				body: {
-					jobId,
-					input: { title: 'Test', artist: 'Test', sourceLanguage: 'es', targetLanguage: 'en', lyrics: 'hola mundo' },
-				},
+				body: { jobId },
 			},
 		]);
 		const ctx = createExecutionContext();
-		await worker.queue(batch, env, ctx);
+		await worker.queue(batch, env);
 		const result = await getQueueResult(batch, ctx);
 
 		// Message should be acked (not retried) — we've given up
@@ -230,5 +200,55 @@ describe('Queue consumer', () => {
 		const job = await env.DB.prepare('SELECT * FROM jobs WHERE id = ?').bind(jobId).first();
 		expect(job!.status).toBe('failed');
 		expect(job!.error_message).toContain('LLM timeout');
+	});
+
+	it('passes the stored song to extraction', async () => {
+		const { extractConcepts } = await import('../src/pipeline/extract');
+		await seedJob('queue-test-song', { lyrics: 'letra guardada' });
+		await deliver('queue-test-song');
+		expect(vi.mocked(extractConcepts).mock.lastCall![0]).toMatchObject({ lyrics: 'letra guardada', sourceLanguage: 'es' });
+	});
+
+	it('reuses stored concepts when planning failed on an earlier delivery', async () => {
+		const { extractConcepts } = await import('../src/pipeline/extract');
+		const { generatePlan } = await import('../src/pipeline/plan');
+		vi.mocked(generatePlan).mockRejectedValueOnce(new Error('plan failed'));
+		vi.mocked(extractConcepts).mockClear();
+		const jobId = 'queue-test-reuse';
+		await seedJob(jobId);
+
+		await deliver(jobId);
+		await deliver(jobId);
+
+		expect(extractConcepts).toHaveBeenCalledTimes(1);
+		expect(await count('extracted_concepts', jobId)).toBe(1);
+		expect(await count('learning_plans', jobId)).toBe(1);
+		expect(await env.DB.prepare('SELECT status FROM jobs WHERE id = ?').bind(jobId).first('status')).toBe('complete');
+	});
+
+	it('does no work when a completed job is delivered again', async () => {
+		const jobId = 'queue-test-redelivery';
+		await seedJob(jobId);
+		await deliver(jobId);
+		const result = await deliver(jobId);
+
+		expect(result.explicitAcks).toContain(`msg-${jobId}`);
+		expect(await count('learning_plans', jobId)).toBe(1);
+		expect(await count('llm_logs', jobId)).toBe(2);
+	});
+
+	it('stores rejected LLM output with its reason', async () => {
+		const { extractConcepts } = await import('../src/pipeline/extract');
+		vi.mocked(extractConcepts).mockImplementationOnce(async (_song, _env, _jobId, onRejected) => {
+			await onRejected!({
+				promptVersion: 'extract-v1', modelId: 'test', inputTokens: 1, outputTokens: 1, durationMs: 1, rawRequest: '{}', rawResponse: '{"bad":true}', error: 'no good',
+			});
+			throw new Error('gave up');
+		});
+		await seedJob('queue-test-rejected');
+		await deliver('queue-test-rejected');
+
+		const row = await env.DB.prepare('SELECT * FROM llm_logs WHERE job_id = ?').bind('queue-test-rejected').first();
+		expect(row).toMatchObject({ stage: 'extract', raw_response: '{"bad":true}', error: 'no good' });
 	});
 });

@@ -1,4 +1,4 @@
-import { defineWorkersConfig } from '@cloudflare/vitest-pool-workers/config';
+import { defineWorkersConfig, readD1Migrations } from '@cloudflare/vitest-pool-workers/config';
 
 export default defineWorkersConfig({
 	test: {
@@ -9,6 +9,7 @@ export default defineWorkersConfig({
 					bindings: {
 						API_KEY: 'test-api-key',
 						GROQ_API_KEY: 'test-groq-key',
+						TEST_MIGRATIONS: await readD1Migrations('./src/db/migrations'),
 					},
 					d1Databases: {
 						DB: {
