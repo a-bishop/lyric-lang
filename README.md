@@ -50,7 +50,8 @@ Given a song's lyrics, source language, and target language, it:
 # Install dependencies
 npm install
 
-# Run tests
+# Typecheck and run tests (CI runs both on every pull request)
+npm run typecheck
 npm test
 
 # Apply database migrations (before deploying)
