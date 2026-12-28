@@ -8,7 +8,7 @@ import { createLogger } from "../logger";
 const VocabItemSchema = z.object({
   term: z.string(),
   type: z.enum(["slang", "idiom", "standard", "colloquial"]),
-  register: z.enum(["formal", "neutral", "informal", "vulgar"]),
+  register: z.enum(["formal", "neutral", "informal", "vulgar", "archaic"]),
   definition: z.string(),
   exampleLine: z.string(),
   difficulty: z.union([z.literal(1), z.literal(2), z.literal(3)]),

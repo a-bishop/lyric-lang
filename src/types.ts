@@ -15,7 +15,7 @@ export interface SongInput {
 export interface VocabItem {
   term: string;
   type: "slang" | "idiom" | "standard" | "colloquial";
-  register: "formal" | "neutral" | "informal" | "vulgar";
+  register: "formal" | "neutral" | "informal" | "vulgar" | "archaic";
   definition: string;
   exampleLine: string;
   difficulty: 1 | 2 | 3;
