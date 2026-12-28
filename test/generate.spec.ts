@@ -4,7 +4,7 @@ import { createLogger } from "../src/logger";
 import { generateValidated, type RejectedLlmLog } from "../src/pipeline/generate";
 
 function modelReplies(...texts: string[]) {
-  const fetchMock = vi.fn(async () =>
+  const fetchMock = vi.fn(async (_url: string, _init: RequestInit) =>
     Response.json({
       id: "r",
       created_at: 1,
@@ -76,6 +76,17 @@ describe("generateValidated", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("gives each request a time limit and retries one that runs out", async () => {
+    const fetchMock = modelReplies('{"n":1}');
+    fetchMock.mockRejectedValueOnce(new DOMException("The operation was aborted due to timeout", "TimeoutError"));
+
+    const { output } = await run(async () => {});
+
+    expect(output).toEqual({ n: 1 });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);
   });
 
   it("does not retry a rejected API key", async () => {

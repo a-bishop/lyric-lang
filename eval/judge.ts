@@ -4,7 +4,7 @@ import { generateValidated, type LlmLog } from "../src/pipeline/generate";
 import type { ExtractedConcepts, LearningPlan, SongInput } from "../src/types";
 
 export const JUDGE_MODEL = "gpt-6.2-sol";
-export const JUDGE_VERSION = "judge-v1";
+export const JUDGE_VERSION = "judge-v2";
 
 export interface ReferenceFact {
   id: string;
@@ -24,7 +24,7 @@ const VerdictSchema = z.object({
   contradictedFacts: z.array(z.object({ id: z.string(), quote: z.string() })),
   levelFit: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5)]),
   levelReason: z.string(),
-  exercisesProducingLanguage: z.number(),
+  exercisesProducingLanguage: z.array(z.number()),
 });
 export type Verdict = z.infer<typeof VerdictSchema>;
 
@@ -43,7 +43,7 @@ contradictedFacts: the id of each reference fact the lesson contradicts, with th
 
 levelFit: how well the lesson suits the learner's level. 5 = every item is worth this learner's time; 3 = about half is too easy or too hard; 1 = nearly all is.
 
-exercisesProducingLanguage: how many exercises make the learner compose a phrase or sentence in the song's language. Copying a word or line from the song, choosing an option, and answering in another language do not count.`;
+exercisesProducingLanguage: the number of each exercise that makes the learner compose a phrase or sentence in the song's language. Copying a word or line from the song, choosing an option, and answering in another language do not count.`;
 
 export async function judgeLesson(
   song: SongInput,
@@ -53,6 +53,12 @@ export async function judgeLesson(
   apiKey: string,
 ): Promise<{ verdict: Verdict; log: LlmLog }> {
   const factIds = new Set(facts.map(({ id }) => id));
+  let exerciseCount = 0;
+  const units = plan.units.map(({ title, items, exercises }) => ({
+    title,
+    items,
+    exercises: exercises.map((exercise) => ({ number: ++exerciseCount, ...exercise })),
+  }));
   const prompt = `Song: "${song.title}"
 Song language: ${song.sourceLanguage}
 Learner: ${song.learnerLevel ?? "unknown level"}, explanations in ${song.targetLanguage}
@@ -64,7 +70,7 @@ Reference facts (checked against published sources):
 ${facts.map(({ id, fact }) => `[${id}] ${fact}`).join("\n")}
 
 Lesson:
-${JSON.stringify({ concepts, units: plan.units.map(({ title, items, exercises }) => ({ title, items, exercises })) }, null, 1)}`;
+${JSON.stringify({ concepts, units }, null, 1)}`;
 
   const { output, log } = await generateValidated({
     apiKey,
@@ -73,8 +79,11 @@ ${JSON.stringify({ concepts, units: plan.units.map(({ title, items, exercises })
     system: SYSTEM_PROMPT,
     prompt,
     promptVersion: JUDGE_VERSION,
-    validate: ({ contradictedFacts }) =>
-      contradictedFacts.filter(({ id }) => !factIds.has(id)).map(({ id }) => `Unknown reference fact: ${id}`),
+    validate: ({ contradictedFacts, exercisesProducingLanguage: numbers }) => [
+      ...contradictedFacts.filter(({ id }) => !factIds.has(id)).map(({ id }) => `Unknown reference fact: ${id}`),
+      ...numbers.filter((n) => !(n >= 1 && n <= exerciseCount)).map((n) => `Unknown exercise number: ${n}`),
+      ...(new Set(numbers).size < numbers.length ? ["Repeated exercise number"] : []),
+    ],
     logger: createLogger(),
   });
   return { verdict: output, log };
