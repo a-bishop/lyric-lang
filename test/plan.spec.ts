@@ -51,9 +51,11 @@ describe("generatePlan", () => {
     culturalNotes: [],
   };
 
-  it("rejects a plan that ignores most of the song and accepts one that teaches it", async () => {
+  it("rejects plans that ignore most of the song or cannot be answered, and accepts a good one", async () => {
     vi.useFakeTimers();
-    const replies = [planTeaching("uno = one"), planTeaching("uno, dos, tres = one, two, three")];
+    const unanswerable = planTeaching("uno, dos, tres");
+    unanswerable.units[0].exercises = [{ type: "multiple-choice", prompt: "What does uno mean?", answer: "one", hint: "" }];
+    const replies = [planTeaching("uno = one"), unanswerable, planTeaching("uno, dos, tres = one, two, three")];
     const fetchMock = vi.fn(async (_url: string, _init: RequestInit) =>
       Response.json({
         id: "r", created_at: 1, model: "m",
@@ -74,6 +76,6 @@ describe("generatePlan", () => {
     await vi.runAllTimersAsync();
 
     expect((await result).plan.units[0].items).toEqual(["uno, dos, tres = one, two, three"]);
-    expect(rejected).toEqual([expect.stringContaining("coverage")]);
+    expect(rejected).toEqual([expect.stringContaining("coverage"), expect.stringContaining("options")]);
   });
 });

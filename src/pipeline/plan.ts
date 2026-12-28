@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { PROMPT_VERSIONS, PLAN_SYSTEM_PROMPT, learnerGuidance } from "./prompts";
+import { findUnanswerable, wordsIn } from "./exercises";
 import { PLAN_MODEL } from "./llm-client";
 import { generateValidated, type LlmLog, type OnRejected } from "./generate";
 import type { SongInput, ExtractedConcepts, LearningPlan, Env } from "../types";
@@ -31,8 +32,6 @@ const LearningPlanSchema = z.object({
   estimatedHours: z.number(),
   units: z.array(LearningUnitSchema),
 });
-
-const wordsIn = (text: string): string[] => text.toLowerCase().match(/[\p{L}\p{M}]+/gu) ?? [];
 
 /**
  * Terms the plan teaches. Lessons paraphrase terms ("weil + verb at the end" becomes "weil sends the
@@ -91,6 +90,8 @@ function validateLearningPlan(
         logger.debug(`Unit ${unit.order} has no hints in exercises`);
       }
     }
+
+    errors.push(...unit.exercises.flatMap(findUnanswerable).map((problem) => `Unit ${unit.order}: ${problem}`));
 
     if (unit.reviewSchedule.initialReviewDays <= 0) {
       errors.push(`Unit ${unit.order} has invalid initial review days`);

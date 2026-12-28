@@ -7,6 +7,8 @@ import type { Logger } from "../logger";
 const MAX_RETRIES = 3;
 // Covers reasoning plus the JSON, and caps what one request can cost.
 const MAX_OUTPUT_TOKENS = 16_000;
+// Without a limit, one stalled connection would hold the job until the Worker is stopped.
+const REQUEST_TIMEOUT_MS = 120_000;
 
 export interface LlmLog {
   promptVersion: string;
@@ -77,6 +79,7 @@ export async function generateValidated<T>(opts: GenerateOptions<T>): Promise<{ 
           system,
           prompt,
           maxOutputTokens: MAX_OUTPUT_TOKENS,
+          abortSignal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
           // withRetry owns retries; the SDK's own would multiply with them.
           maxRetries: 0,
         });

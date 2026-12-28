@@ -33,13 +33,17 @@ const costOf = (logs: LlmLog[]): number =>
 async function evaluate({ id, song, facts }: EvalSong, apiKey: string) {
   const env = { OPENAI_API_KEY: apiKey } as Env;
   const rejected: RejectedLlmLog[] = [];
-  const onRejected = async (log: RejectedLlmLog) => void rejected.push(log);
+  const onRejected = async (log: RejectedLlmLog) => {
+    rejected.push(log);
+    console.error(`${id} retrying: ${log.error}`);
+  };
   const start = Date.now();
 
   const { concepts, log: extractLog } = await extractConcepts(song, env, id, onRejected);
   const { plan, log: planLog } = await generatePlan(song, concepts, env, id, onRejected);
   const seconds = Math.round((Date.now() - start) / 1000);
   const { verdict, log: judgeLog } = await judgeLesson(song, facts, concepts, plan, apiKey);
+  console.error(`${id} done after ${Math.round((Date.now() - start) / 1000)}s`);
 
   return {
     id,
@@ -79,7 +83,7 @@ function report(results: Result[], out: (line: string) => void) {
     out(
       row([
         r.id, serious(r).length, verdict.errors.length - serious(r).length, verdict.contradictedFacts.length, r.faults.length,
-        r.rejected.length, verdict.levelFit, `${verdict.exercisesProducingLanguage}/${r.exercises}`, r.seconds,
+        r.rejected.length, verdict.levelFit, `${verdict.exercisesProducingLanguage.length}/${r.exercises}`, r.seconds,
       ]),
     );
   }
@@ -88,7 +92,7 @@ function report(results: Result[], out: (line: string) => void) {
       "total", sum(results, (r) => serious(r).length), sum(results, (r) => r.verdict.errors.length - serious(r).length),
       sum(results, (r) => r.verdict.contradictedFacts.length), sum(results, (r) => r.faults.length),
       sum(results, (r) => r.rejected.length), (sum(results, (r) => r.verdict.levelFit) / results.length).toFixed(1),
-      `${sum(results, (r) => r.verdict.exercisesProducingLanguage)}/${sum(results, (r) => r.exercises)}`, "",
+      `${sum(results, (r) => r.verdict.exercisesProducingLanguage.length)}/${sum(results, (r) => r.exercises)}`, "",
     ]),
   );
   const cents = (value: number) => `${(value * 100).toFixed(1)}c`;
