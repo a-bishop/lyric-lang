@@ -7,13 +7,15 @@
 		"dev": "wrangler dev",
 		"start": "wrangler dev",
 		"test": "vitest",
-		"typecheck": "tsc --noEmit && tsc --noEmit -p test/tsconfig.json",
+		"typecheck": "tsc --noEmit && tsc --noEmit -p test/tsconfig.json && tsc --noEmit -p eval/tsconfig.json",
+		"eval": "tsx eval/run.ts",
 		"cf-typegen": "wrangler types"
 	},
 	"devDependencies": {
 		"@cloudflare/vitest-pool-workers": "^0.12.21",
 		"@types/node": "^25.9.13",
 		"drizzle-kit": "^0.31.11",
+		"tsx": "^4.23.16",
 		"typescript": "^5.9.3",
 		"vitest": "~3.2.0",
 		"wrangler": "^4.177.0"
