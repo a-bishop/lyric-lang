@@ -96,6 +96,9 @@ function report(results: Result[], out: (line: string) => void) {
     ]),
   );
   const cents = (value: number) => `${(value * 100).toFixed(1)}c`;
+  const types = results.flatMap((r) => r.plan.units.flatMap((unit) => unit.exercises.map(({ type }) => type)));
+  const typeCounts = [...new Set(types)].sort().map((type) => `${type} ${types.filter((t) => t === type).length}`);
+  out(`\nExercises: ${typeCounts.join(", ")}`);
   out(`\n${results[0].promptVersions.join(", ")}`);
   out(`Cost: ${cents(sum(results, (r) => r.lessonCost))} for lessons, ${cents(sum(results, (r) => r.judgeCost))} for judging`);
 }
