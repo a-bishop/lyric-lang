@@ -22,10 +22,12 @@ Given a song's lyrics, source language, and target language, it:
   "artist": "Ritchie Valens",
   "sourceLanguage": "es",
   "targetLanguage": "en",
-  "lyrics": "Para bailar la bamba..."
+  "lyrics": "Para bailar la bamba...",
+  "learnerLevel": "C1"
 }
 ```
 - `lyrics`, `sourceLanguage` and `targetLanguage` are required; lyrics are limited to 20,000 characters
+- `learnerLevel` is optional: your CEFR level in the source language (`A1` to `C2`). Without it, lessons are pitched at the level of the song
 - Returns: `202` with `{ "jobId": "...", "status": "pending" }`; the job runs in the background via a Cloudflare Queue
 
 **GET /jobs/:id**

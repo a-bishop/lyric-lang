@@ -1,0 +1,1 @@
+ALTER TABLE `song_inputs` ADD `learner_level` text;

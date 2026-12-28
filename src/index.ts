@@ -58,6 +58,7 @@ app.post("/ingest", async (c) => {
     targetLanguage: input.targetLanguage,
     lyrics: input.lyrics,
     genre: input.genre ?? null,
+    learnerLevel: input.learnerLevel ?? null,
     createdAt: now,
   });
 
@@ -122,7 +123,7 @@ function insertLlmLog(db: Db, jobId: string, stage: "extract" | "plan", log: Llm
 async function loadSong(db: Db, jobId: string): Promise<SongInput> {
   const [row] = await db.select().from(songInputs).where(eq(songInputs.jobId, jobId));
   if (!row) throw new Error("Song input not found");
-  return { ...row, genre: row.genre ?? undefined };
+  return { ...row, genre: row.genre ?? undefined, learnerLevel: row.learnerLevel ?? undefined };
 }
 
 /** Reuses concepts stored by an earlier delivery, so a retry after a planning failure does not extract again. */

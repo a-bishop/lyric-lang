@@ -1,3 +1,4 @@
+import { CEFR_LEVELS } from "../types";
 import { sqliteTable, text, integer } from "drizzle-orm/sqlite-core";
 
 export const jobs = sqliteTable("jobs", {
@@ -24,6 +25,7 @@ export const songInputs = sqliteTable("song_inputs", {
   targetLanguage: text("target_language").notNull(),
   lyrics: text("lyrics").notNull(),
   genre: text("genre"),
+  learnerLevel: text("learner_level", { enum: CEFR_LEVELS }),
   createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
 });
 

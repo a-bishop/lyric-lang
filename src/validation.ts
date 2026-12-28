@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CEFR_LEVELS } from "./types";
 
 export const MAX_LYRICS_LENGTH = 20_000;
 
@@ -23,6 +24,10 @@ export const SongInputSchema = z.object(
     targetLanguage: requiredText("targetLanguage", 50),
     lyrics: requiredText("lyrics", MAX_LYRICS_LENGTH),
     genre: optionalText("genre", 100).transform((v) => v ?? undefined),
+    learnerLevel: z
+      .enum(CEFR_LEVELS, { error: `learnerLevel must be one of ${CEFR_LEVELS.join(", ")}` })
+      .nullish()
+      .transform((v) => v ?? undefined),
   },
   { error: "Body must be a JSON object" },
 );
