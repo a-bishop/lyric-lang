@@ -44,5 +44,10 @@ jobs:
       - run: npm ci
       - name: Apply D1 migrations
         run: npx wrangler d1 migrations apply lyric-lang --remote
+      - name: Create missing queues
+        run: |
+          for queue in lyric-jobs lyric-jobs-dlq; do
+            npx wrangler queues info "$queue" || npx wrangler queues create "$queue"
+          done
       - name: Deploy Worker
         run: npx wrangler deploy
