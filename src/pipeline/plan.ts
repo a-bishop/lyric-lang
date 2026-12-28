@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { PROMPT_VERSIONS, PLAN_SYSTEM_PROMPT } from "./prompts";
+import { PROMPT_VERSIONS, PLAN_SYSTEM_PROMPT, learnerGuidance } from "./prompts";
 import { generateValidated, type LlmLog, type OnRejected } from "./generate";
 import type { SongInput, ExtractedConcepts, LearningPlan, Env } from "../types";
 import { createLogger, type Logger } from "../logger";
@@ -107,7 +107,7 @@ export async function generatePlan(
   const userPrompt = `Song: "${song.title}" by ${song.artist}
 Source language: ${song.sourceLanguage}
 Target language: ${song.targetLanguage}
-Estimated level: ${concepts.level}
+CEFR level of the lyrics: ${concepts.level}${learnerGuidance(song)}
 
 Extracted concepts:
 ${JSON.stringify(concepts, null, 2)}

@@ -1,13 +1,13 @@
 import { z } from "zod";
-import { PROMPT_VERSIONS, EXTRACT_SYSTEM_PROMPT } from "./prompts";
+import { PROMPT_VERSIONS, EXTRACT_SYSTEM_PROMPT, learnerGuidance } from "./prompts";
 import { generateValidated, type LlmLog, type OnRejected } from "./generate";
-import type { SongInput, ExtractedConcepts, Env } from "../types";
+import { CEFR_LEVELS, type SongInput, type ExtractedConcepts, type Env } from "../types";
 import { createLogger } from "../logger";
 
 const VocabItemSchema = z.object({
   term: z.string(),
   type: z.enum(["slang", "idiom", "standard", "colloquial"]),
-  register: z.enum(["formal", "informal", "vulgar"]),
+  register: z.enum(["formal", "neutral", "informal", "vulgar"]),
   definition: z.string(),
   exampleLine: z.string(),
   difficulty: z.union([z.literal(1), z.literal(2), z.literal(3)]),
@@ -20,7 +20,7 @@ const GrammarPatternSchema = z.object({
 });
 
 const ExtractedConceptsSchema = z.object({
-  level: z.enum(["A1", "A2", "B1", "B2", "C1", "C2"]),
+  level: z.enum(CEFR_LEVELS),
   vocabulary: z.array(VocabItemSchema),
   grammarPatterns: z.array(GrammarPatternSchema),
   culturalNotes: z.array(z.string()),
@@ -82,7 +82,7 @@ Target language: ${song.targetLanguage}
 Lyrics:
 ${song.lyrics}
 
-Extract vocabulary (prioritizing slang, idioms, colloquial), grammar patterns, cultural notes. Estimate CEFR level.`;
+Extract vocabulary (prioritizing slang, idioms, colloquial), grammar patterns, cultural notes. Estimate the CEFR level of the lyrics.${learnerGuidance(song)}`;
 
   const { output: concepts, log } = await generateValidated({
     apiKey: env.GROQ_API_KEY,

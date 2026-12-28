@@ -66,6 +66,7 @@ describe('POST /ingest', () => {
 		['lyrics over the limit', { ...VALID_BODY, lyrics: 'a'.repeat(MAX_LYRICS_LENGTH + 1) }],
 		['blank lyrics', { ...VALID_BODY, lyrics: '   ' }],
 		['non-string lyrics', { ...VALID_BODY, lyrics: 42 }],
+		['an unknown learner level', { ...VALID_BODY, learnerLevel: 'expert' }],
 		['a non-object body', null],
 	])('returns 400 for %s', async (_name, body) => {
 		const res = await fetchWorker('/ingest', {
@@ -74,6 +75,20 @@ describe('POST /ingest', () => {
 			headers: { ...AUTH_HEADER, 'Content-Type': 'application/json' },
 		});
 		expect(res.status).toBe(400);
+	});
+
+	it.each([
+		['C1', 'C1'],
+		[undefined, null],
+	])('stores learner level %s as %s', async (learnerLevel, stored) => {
+		const res = await fetchWorker('/ingest', {
+			method: 'POST',
+			body: JSON.stringify({ ...VALID_BODY, learnerLevel }),
+			headers: { ...AUTH_HEADER, 'Content-Type': 'application/json' },
+		});
+		const { jobId } = await res.json<{ jobId: string }>();
+		const row = await env.DB.prepare('SELECT learner_level FROM song_inputs WHERE job_id = ?').bind(jobId).first();
+		expect(row?.learner_level).toBe(stored);
 	});
 
 	it('accepts lyrics at the limit and queues only the job ID', async () => {

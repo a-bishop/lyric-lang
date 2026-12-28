@@ -1,3 +1,6 @@
+export const CEFR_LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"] as const;
+export type CefrLevel = (typeof CEFR_LEVELS)[number];
+
 export interface SongInput {
   title: string;
   artist: string;
@@ -5,12 +8,14 @@ export interface SongInput {
   targetLanguage: string;
   lyrics: string;
   genre?: string;
+  /** How well the learner knows sourceLanguage. Without it, lessons are pitched at the song's own level. */
+  learnerLevel?: CefrLevel;
 }
 
 export interface VocabItem {
   term: string;
   type: "slang" | "idiom" | "standard" | "colloquial";
-  register: "formal" | "informal" | "vulgar";
+  register: "formal" | "neutral" | "informal" | "vulgar";
   definition: string;
   exampleLine: string;
   difficulty: 1 | 2 | 3;
@@ -23,7 +28,7 @@ export interface GrammarPattern {
 }
 
 export interface ExtractedConcepts {
-  level: "A1" | "A2" | "B1" | "B2" | "C1" | "C2";
+  level: CefrLevel;
   vocabulary: VocabItem[];
   grammarPatterns: GrammarPattern[];
   culturalNotes: string[];

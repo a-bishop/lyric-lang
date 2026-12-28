@@ -47,13 +47,13 @@ beforeAll(() => applyD1Migrations(env.DB, env.TEST_MIGRATIONS));
 
 type QueueMessage = { jobId: string };
 
-async function seedJob(jobId: string, { status = 'pending', retryCount = 0, lyrics = 'hola mundo' } = {}) {
+async function seedJob(jobId: string, { status = 'pending', retryCount = 0, lyrics = 'hola mundo', learnerLevel = null as string | null } = {}) {
 	const now = Math.floor(Date.now() / 1000);
 	await env.DB.batch([
 		env.DB.prepare('INSERT INTO jobs (id, status, created_at, updated_at, retry_count) VALUES (?, ?, ?, ?, ?)').bind(jobId, status, now, now, retryCount),
 		env.DB.prepare(
-			'INSERT INTO song_inputs (id, job_id, title, artist, source_language, target_language, lyrics, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
-		).bind(`song-${jobId}`, jobId, 'Test', 'Test', 'es', 'en', lyrics, now),
+			'INSERT INTO song_inputs (id, job_id, title, artist, source_language, target_language, lyrics, learner_level, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+		).bind(`song-${jobId}`, jobId, 'Test', 'Test', 'es', 'en', lyrics, learnerLevel, now),
 	]);
 }
 
@@ -207,9 +207,9 @@ describe('Queue consumer', () => {
 
 	it('passes the stored song to extraction', async () => {
 		const { extractConcepts } = await import('../src/pipeline/extract');
-		await seedJob('queue-test-song', { lyrics: 'letra guardada' });
+		await seedJob('queue-test-song', { lyrics: 'letra guardada', learnerLevel: 'C1' });
 		await deliver('queue-test-song');
-		expect(vi.mocked(extractConcepts).mock.lastCall![0]).toMatchObject({ lyrics: 'letra guardada', sourceLanguage: 'es' });
+		expect(vi.mocked(extractConcepts).mock.lastCall![0]).toMatchObject({ lyrics: 'letra guardada', sourceLanguage: 'es', learnerLevel: 'C1' });
 	});
 
 	it('reuses stored concepts when planning failed on an earlier delivery', async () => {
