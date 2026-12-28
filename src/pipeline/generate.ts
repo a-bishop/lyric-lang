@@ -1,12 +1,12 @@
 import { generateObject, NoObjectGeneratedError } from "ai";
 import type { z } from "zod";
-import { createGroqClient, GROQ_MODEL } from "./llm-client";
-import { isInvalidJsonResponse, LlmOutputError, withRetry } from "./retry";
+import { createLlmClient } from "./llm-client";
+import { LlmOutputError, withRetry } from "./retry";
 import type { Logger } from "../logger";
 
 const MAX_RETRIES = 3;
-// Covers reasoning plus the JSON. Groq's default limit can cut a plan off partway.
-const MAX_OUTPUT_TOKENS = 4096;
+// Covers reasoning plus the JSON, and caps what one request can cost.
+const MAX_OUTPUT_TOKENS = 16_000;
 
 export interface LlmLog {
   promptVersion: string;
@@ -27,6 +27,7 @@ export type OnRejected = (log: RejectedLlmLog) => Promise<void>;
 
 interface GenerateOptions<T> {
   apiKey: string;
+  model: string;
   schema: z.ZodType<T>;
   system: string;
   prompt: string;
@@ -38,9 +39,9 @@ interface GenerateOptions<T> {
 }
 
 export async function generateValidated<T>(opts: GenerateOptions<T>): Promise<{ output: T; log: LlmLog }> {
-  const { schema, system, prompt, promptVersion, validate, logger, onRejected } = opts;
-  const groq = createGroqClient(opts.apiKey);
-  const rawRequest = JSON.stringify({ model: GROQ_MODEL, system, prompt });
+  const { model, schema, system, prompt, promptVersion, validate, logger, onRejected } = opts;
+  const llm = createLlmClient(opts.apiKey);
+  const rawRequest = JSON.stringify({ model, system, prompt });
 
   // Losing a diagnostic row must not fail the job.
   const reportRejected = async (log: RejectedLlmLog) => {
@@ -60,7 +61,7 @@ export async function generateValidated<T>(opts: GenerateOptions<T>): Promise<{ 
         response: unknown,
       ): LlmLog => ({
         promptVersion,
-        modelId: GROQ_MODEL,
+        modelId: model,
         inputTokens: usage?.inputTokens ?? 0,
         outputTokens: usage?.outputTokens ?? 0,
         durationMs: Date.now() - start,
@@ -71,7 +72,7 @@ export async function generateValidated<T>(opts: GenerateOptions<T>): Promise<{ 
       let result;
       try {
         result = await generateObject({
-          model: groq(GROQ_MODEL),
+          model: llm(model),
           schema,
           system,
           prompt,
@@ -83,8 +84,6 @@ export async function generateValidated<T>(opts: GenerateOptions<T>): Promise<{ 
         if (NoObjectGeneratedError.isInstance(error)) {
           const { text, response, finishReason, usage } = error;
           await reportRejected({ ...buildLog(usage, { text, finishReason, response }), error: error.message });
-        } else if (isInvalidJsonResponse(error)) {
-          await reportRejected({ ...buildLog(undefined, error.responseBody), error: error.message });
         }
         throw error;
       }

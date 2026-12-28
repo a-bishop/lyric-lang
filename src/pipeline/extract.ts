@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { PROMPT_VERSIONS, EXTRACT_SYSTEM_PROMPT, learnerGuidance } from "./prompts";
+import { EXTRACT_MODEL } from "./llm-client";
 import { generateValidated, type LlmLog, type OnRejected } from "./generate";
 import { CEFR_LEVELS, type SongInput, type ExtractedConcepts, type Env } from "../types";
 import { createLogger } from "../logger";
@@ -85,7 +86,8 @@ ${song.lyrics}
 Extract vocabulary (prioritizing slang, idioms, colloquial), grammar patterns, cultural notes. Estimate the CEFR level of the lyrics.${learnerGuidance(song)}`;
 
   const { output: concepts, log } = await generateValidated({
-    apiKey: env.GROQ_API_KEY,
+    apiKey: env.OPENAI_API_KEY,
+    model: EXTRACT_MODEL,
     schema: ExtractedConceptsSchema,
     system: EXTRACT_SYSTEM_PROMPT,
     prompt: userPrompt,
