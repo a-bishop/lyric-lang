@@ -43,7 +43,7 @@ Given a song's lyrics, source language, and target language, it:
 
 - **Runtime:** Cloudflare Workers
 - **Database:** D1 (SQLite)
-- **LLM:** Groq (openai/gpt-oss-120b)
+- **LLM:** OpenAI (gpt-6.2-sol for extraction, gpt-6-luna for planning)
 - **Framework:** Hono + Drizzle ORM + AI SDK
 
 ## Development
@@ -57,7 +57,7 @@ npm run typecheck
 npm test
 
 # Add secrets
-npx wrangler secret put GROQ_API_KEY
+npx wrangler secret put OPENAI_API_KEY
 npx wrangler secret put API_KEY
 ```
 

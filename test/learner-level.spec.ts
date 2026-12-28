@@ -3,7 +3,7 @@ import { extractConcepts } from "../src/pipeline/extract";
 import { generatePlan } from "../src/pipeline/plan";
 import type { CefrLevel, Env, ExtractedConcepts } from "../src/types";
 
-const env = { GROQ_API_KEY: "k" } as Env;
+const env = { OPENAI_API_KEY: "k" } as Env;
 const concepts: ExtractedConcepts = { level: "B1", vocabulary: [], grammarPatterns: [], culturalNotes: [] };
 const song = (learnerLevel?: CefrLevel) => ({
   title: "t",

@@ -8,7 +8,7 @@ export default defineWorkersConfig({
 				miniflare: {
 					bindings: {
 						API_KEY: 'test-api-key',
-						GROQ_API_KEY: 'test-groq-key',
+						OPENAI_API_KEY: 'test-openai-key',
 						TEST_MIGRATIONS: await readD1Migrations('./src/db/migrations'),
 					},
 					d1Databases: {

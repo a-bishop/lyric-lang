@@ -111,7 +111,7 @@ app.get("/jobs/:id", async (c) => {
 app.get("/health", (c) => c.json({ status: "ok" }));
 
 const MAX_JOB_RETRIES = 3;
-// Groq rate limits are per minute, so an immediate retry would hit the same limit.
+// LLM rate limits are per minute, so an immediate retry would hit the same limit.
 const RETRY_DELAY_SECONDS = 60;
 
 type Db = ReturnType<typeof drizzle>;

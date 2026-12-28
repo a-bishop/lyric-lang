@@ -27,6 +27,7 @@ function modelReplies(...texts: string[]) {
 function run(onRejected: (log: RejectedLlmLog) => Promise<void>) {
   return generateValidated({
     apiKey: "k",
+    model: "m",
     schema: z.object({ n: z.number() }),
     system: "s",
     prompt: "p",
@@ -55,23 +56,6 @@ describe("generateValidated", () => {
     expect(rejected[0].error).toContain(reason);
     expect(rejected[0].rawResponse).toContain(JSON.stringify(badText).slice(1, -1));
     expect(rejected[0].outputTokens).toBe(9);
-  });
-
-  it("reports and retries when Groq says the model produced invalid JSON", async () => {
-    const fetchMock = modelReplies('{"n":1}');
-    fetchMock.mockResolvedValueOnce(
-      Response.json(
-        { error: { message: "Failed to generate JSON.", code: "json_validate_failed", failed_generation: '{"n":' } },
-        { status: 400 },
-      ),
-    );
-    const rejected: RejectedLlmLog[] = [];
-
-    const { output } = await run(async (log) => void rejected.push(log));
-
-    expect(output).toEqual({ n: 1 });
-    expect(rejected).toHaveLength(1);
-    expect(rejected[0].rawResponse).toContain("failed_generation");
   });
 
   it("still succeeds when storing the rejected output fails", async () => {

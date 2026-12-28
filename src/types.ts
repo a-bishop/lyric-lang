@@ -66,7 +66,7 @@ export interface Env {
   JOB_QUEUE: Queue;
   ANTHROPIC_API_KEY: string;
   ANTHROPIC_MODEL: string;
-  GROQ_API_KEY: string;
+  OPENAI_API_KEY: string;
   API_KEY: string;
 }
 

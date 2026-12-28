@@ -2,7 +2,7 @@ import type { CefrLevel, SongInput } from "../types";
 
 export const PROMPT_VERSIONS = {
   extract: "extract-v2",
-  plan: "plan-v2",
+  plan: "plan-v3",
 } as const;
 
 export const EXTRACT_SYSTEM_PROMPT = `You are a linguistics expert specializing in language learning.
@@ -24,6 +24,7 @@ export const PLAN_SYSTEM_PROMPT = `You are a language learning curriculum design
 Create a structured learning plan based on extracted concepts from a song. Design:
 - 3-5 learning units that cluster related concepts
 - 2-3 exercises per unit, grounded in actual lyrics
+- Multiple-choice prompts that list 3-4 lettered options, with the correct letter in the answer
 - A realistic spaced review schedule
 - A brief summary and time estimate`;
 

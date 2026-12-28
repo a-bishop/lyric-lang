@@ -5,22 +5,12 @@ export class LlmOutputError extends Error {
   override name = "LlmOutputError";
 }
 
-/** Groq answers 400 with this code when the model's own output is not valid JSON for the schema. */
-export function isInvalidJsonResponse(error: unknown): error is APICallError {
-  return (
-    APICallError.isInstance(error) &&
-    error.statusCode === 400 &&
-    (error.responseBody?.includes('"json_validate_failed"') ?? false)
-  );
-}
-
 const TRANSIENT_MESSAGE =
   /\b(429|500|502|503|504)\b|rate.?limit|too many requests|timeout|timed out|internal (server )?error/i;
 
 export function isRetryableError(error: unknown): boolean {
-  // Output varies between calls, so asking again can succeed.
-  if (isInvalidJsonResponse(error)) return true;
   if (APICallError.isInstance(error)) return error.isRetryable;
+  // Output varies between calls, so asking again can succeed.
   if (error instanceof LlmOutputError || NoObjectGeneratedError.isInstance(error)) return true;
   return error instanceof Error && TRANSIENT_MESSAGE.test(error.message);
 }

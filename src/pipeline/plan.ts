@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { PROMPT_VERSIONS, PLAN_SYSTEM_PROMPT, learnerGuidance } from "./prompts";
+import { PLAN_MODEL } from "./llm-client";
 import { generateValidated, type LlmLog, type OnRejected } from "./generate";
 import type { SongInput, ExtractedConcepts, LearningPlan, Env } from "../types";
 import { createLogger, type Logger } from "../logger";
@@ -31,6 +32,27 @@ const LearningPlanSchema = z.object({
   units: z.array(LearningUnitSchema),
 });
 
+const wordsIn = (text: string): string[] => text.toLowerCase().match(/[\p{L}\p{M}]+/gu) ?? [];
+
+/**
+ * Terms the plan teaches. Lessons paraphrase terms ("weil + verb at the end" becomes "weil sends the
+ * verb to the end"), so half of a term's words appearing anywhere in the plan is enough.
+ */
+export function findCoveredTerms(terms: string[], plan: LearningPlan): string[] {
+  const text = plan.units
+    .flatMap((unit) => [unit.title, ...unit.items, ...unit.exercises.flatMap((e) => [e.prompt, e.answer])])
+    .join("\n")
+    .toLowerCase();
+  const planWords = new Set(wordsIn(text));
+
+  return terms.filter((term) => {
+    // Languages written without spaces have no separate words to compare.
+    if (text.includes(term.toLowerCase())) return true;
+    const words = wordsIn(term);
+    return words.length > 0 && words.filter((word) => planWords.has(word)).length / words.length >= 0.5;
+  });
+}
+
 function validateLearningPlan(
   plan: LearningPlan,
   concepts: ExtractedConcepts,
@@ -47,20 +69,12 @@ function validateLearningPlan(
       errors.push("Expected 3-5 learning units");
     }
 
-    const vocabItems = new Set(concepts.vocabulary.map((v) => v.term));
-    const grammarItems = new Set(concepts.grammarPatterns.map((g) => g.pattern));
-    const allItems = new Set([...vocabItems, ...grammarItems]);
-
-    let coveredItems = new Set<string>();
-    for (const unit of plan.units) {
-      for (const item of unit.items) {
-        if (allItems.has(item)) {
-          coveredItems.add(item);
-        }
-      }
-    }
-
-    const coverageRatio = coveredItems.size / allItems.size;
+    const allItems = new Set([
+      ...concepts.vocabulary.map((v) => v.term),
+      ...concepts.grammarPatterns.map((g) => g.pattern),
+    ]);
+    const coveredItems = findCoveredTerms([...allItems], plan);
+    const coverageRatio = coveredItems.length / allItems.size;
     if (coverageRatio < 0.5 && allItems.size > 5) {
       errors.push(`Low concept coverage: ${Math.round(coverageRatio * 100)}%`);
     }
@@ -121,7 +135,8 @@ Create a learning plan with 3-5 units. Each unit MUST have these exact fields:
 - reviewSchedule: {initialReviewDays: number, intervals: array of numbers}`;
 
   const { output: plan, log } = await generateValidated({
-    apiKey: env.GROQ_API_KEY,
+    apiKey: env.OPENAI_API_KEY,
+    model: PLAN_MODEL,
     schema: LearningPlanSchema,
     system: PLAN_SYSTEM_PROMPT,
     prompt: userPrompt,
