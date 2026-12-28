@@ -41,7 +41,7 @@ Given a song's lyrics, source language, and target language, it:
 
 - **Runtime:** Cloudflare Workers
 - **Database:** D1 (SQLite)
-- **LLM:** Groq (openai/gpt-oss-20b)
+- **LLM:** Groq (openai/gpt-oss-120b)
 - **Framework:** Hono + Drizzle ORM + AI SDK
 
 ## Development
