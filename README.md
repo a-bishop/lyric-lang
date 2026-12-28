@@ -54,19 +54,25 @@ npm install
 npm run typecheck
 npm test
 
-# Deploy to Cloudflare (after the CI run on main has applied any new migrations)
-npx wrangler deploy
-
 # Add secrets
 npx wrangler secret put GROQ_API_KEY
 npx wrangler secret put API_KEY
 ```
 
-### Database migrations
+### Deployment
 
-CI applies pending D1 migrations when a change reaches `main` and the tests pass. Deploying the Worker is a separate, manual step, so a migration must also work with the version that is already live: add columns or tables first, and remove old ones only after the code that uses them is gone.
+When a change reaches `main` and the tests pass, CI applies pending D1 migrations and then deploys the Worker. If a migration fails, the deploy is skipped.
 
-The job needs two GitHub Actions secrets: `CLOUDFLARE_ACCOUNT_ID`, and `CLOUDFLARE_API_TOKEN` with the account permission **D1 Edit**.
+The previous Worker version stays live while migrations run, so a migration must also work with it: add columns or tables first, and remove old ones only after the code that uses them is gone.
+
+The job needs two GitHub Actions secrets: `CLOUDFLARE_ACCOUNT_ID`, and `CLOUDFLARE_API_TOKEN` with permission to edit D1, Workers Scripts and Queues.
+
+One-time setup for a new Cloudflare account:
+
+```bash
+npx wrangler queues create lyric-jobs
+npx wrangler queues create lyric-jobs-dlq
+```
 
 ## TODOs / Future Work
 
