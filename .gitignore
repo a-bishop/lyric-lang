@@ -9,3 +9,5 @@ node_modules/
 !.env.example
 .wrangler/
 
+# Generated lessons and scores
+eval/results/
