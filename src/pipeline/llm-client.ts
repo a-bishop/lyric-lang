@@ -1,6 +1,6 @@
 import { createOpenAI } from "@ai-sdk/openai";
 
-export const GROQ_MODEL = "openai/gpt-oss-20b";
+export const GROQ_MODEL = "openai/gpt-oss-120b";
 
 export function createGroqClient(apiKey: string) {
   return createOpenAI({

@@ -160,11 +160,14 @@ describe('Queue consumer', () => {
 			},
 		]);
 		const ctx = createExecutionContext();
+		const retry = vi.spyOn(batch.messages[0], 'retry');
 		await worker.queue(batch, env);
 		const result = await getQueueResult(batch, ctx);
 
 		// Individual message should be retried
-		expect((result as any).retryMessages).toContainEqual({ msgId: 'msg-retry' });
+		expect((result as any).retryMessages).toContainEqual(expect.objectContaining({ msgId: 'msg-retry' }));
+		// Long enough for a per-minute rate limit to reset
+		expect(retry.mock.lastCall?.[0]?.delaySeconds).toBeGreaterThanOrEqual(60);
 
 		// Job should have incremented retry count
 		const job = await env.DB.prepare('SELECT * FROM jobs WHERE id = ?').bind(jobId).first();

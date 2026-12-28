@@ -1,10 +1,12 @@
 import { generateObject, NoObjectGeneratedError } from "ai";
 import type { z } from "zod";
 import { createGroqClient, GROQ_MODEL } from "./llm-client";
-import { LlmOutputError, withRetry } from "./retry";
+import { isInvalidJsonResponse, LlmOutputError, withRetry } from "./retry";
 import type { Logger } from "../logger";
 
 const MAX_RETRIES = 3;
+// Covers reasoning plus the JSON. Groq's default limit can cut a plan off partway.
+const MAX_OUTPUT_TOKENS = 4096;
 
 export interface LlmLog {
   promptVersion: string;
@@ -73,6 +75,7 @@ export async function generateValidated<T>(opts: GenerateOptions<T>): Promise<{ 
           schema,
           system,
           prompt,
+          maxOutputTokens: MAX_OUTPUT_TOKENS,
           // withRetry owns retries; the SDK's own would multiply with them.
           maxRetries: 0,
         });
@@ -80,6 +83,8 @@ export async function generateValidated<T>(opts: GenerateOptions<T>): Promise<{ 
         if (NoObjectGeneratedError.isInstance(error)) {
           const { text, response, finishReason, usage } = error;
           await reportRejected({ ...buildLog(usage, { text, finishReason, response }), error: error.message });
+        } else if (isInvalidJsonResponse(error)) {
+          await reportRejected({ ...buildLog(undefined, error.responseBody), error: error.message });
         }
         throw error;
       }
