@@ -5,8 +5,9 @@ compatibility_flags = ["nodejs_compat"]
 
 [assets]
 directory = "./web/dist"
+binding = "ASSETS"
 # API paths always reach the Worker, never a static file.
-run_worker_first = ["/ingest", "/jobs", "/jobs/*", "/lyrics", "/health", "/invites", "/auth/*"]
+run_worker_first = ["/ingest", "/jobs", "/jobs/*", "/lyrics", "/health", "/invites", "/auth/*", "/example/*"]
 
 [vars]
 ANTHROPIC_MODEL = "claude-sonnet-4-5"

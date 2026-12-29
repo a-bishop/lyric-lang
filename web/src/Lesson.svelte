@@ -1,5 +1,6 @@
 <script lang="ts">
   import { getLesson, removeLesson, SignedOutError, type Lesson } from "./api";
+  import { EXAMPLE_ID } from "./example";
   import Listen from "./Listen.svelte";
   import { answersKey, explainLines, languageCode, listenLink, notesFrom, translatedTitle, type Note } from "./lesson";
   import Practice from "./Practice.svelte";
@@ -8,7 +9,8 @@
   const POLL_MS = 3000;
   const TABS = ["Lyrics", "Notes", "Practice"] as const;
 
-  let { jobId, onSignedOut }: { jobId: string; onSignedOut: () => void } = $props();
+  let { jobId, home = "songs", onSignedOut }: { jobId: string; home?: string; onSignedOut: () => void } = $props();
+  const isExample = $derived(jobId === EXAMPLE_ID);
   let lesson = $state<Lesson>();
   let error = $state("");
   let tab = $state<(typeof TABS)[number]>("Lyrics");
@@ -85,7 +87,7 @@
 {/snippet}
 
 <main class="page tinted with-bar" data-language={code}>
-  <a class="back" href="#songs">Songs</a>
+  <a class="back" href="#{home}">{isExample ? "Back" : "Songs"}</a>
   {#if error}<p class="error" role="alert">{error}</p>{/if}
   {#if lesson}
     <header>
@@ -100,6 +102,10 @@
         </details>
       {/if}
     </header>
+
+    {#if isExample}
+      <p class="aside">This is an example lesson. Read and listen, then try Practice.</p>
+    {/if}
 
     {#if lesson.status === "failed"}
       <p class="status">This lesson couldn't be written. <a href="#new">Try the song again</a>.</p>
@@ -146,7 +152,11 @@
         {/each}
       </div>
       {#if removeError}<p class="error" role="alert">{removeError}</p>{/if}
-      <button class="secondary remove" onclick={remove} disabled={removing}>{removing ? "Removing…" : "Remove this song"}</button>
+      {#if isExample}
+        <a class="primary remove" href={home === "songs" ? "#new" : `#${home}`}>{home === "songs" ? "Make your own lesson" : "Join to make your own"}</a>
+      {:else}
+        <button class="secondary remove" onclick={remove} disabled={removing}>{removing ? "Removing…" : "Remove this song"}</button>
+      {/if}
     {:else if lesson.status === "complete" && tab === "Notes"}
       <div class="notes">
         {#each notes as note, n (n)}{@render noteCard(note)}{/each}

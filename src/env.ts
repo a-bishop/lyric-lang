@@ -1,5 +1,7 @@
 export interface Env {
   DB: D1Database;
+  /** The built front end. */
+  ASSETS: Fetcher;
   JOB_QUEUE: Queue;
   ANTHROPIC_API_KEY: string;
   ANTHROPIC_MODEL: string;

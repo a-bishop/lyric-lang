@@ -83,6 +83,11 @@ Passkeys belong to the site's domain, so after a domain change everyone needs a 
 **GET /jobs**
 - Lists the 100 newest jobs with their song title, artist, language, level and score
 
+### Example lesson
+
+**GET /example/phrase-:index.wav**
+- Recordings for the example lesson, open to everyone. The lesson is in `web/src/example.json` and is part of the front end, so it needs no account and calls no model
+
 ### Health
 
 **GET /health** - Returns `{ "status": "ok" }`

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { createInvite } from "./api";
   import { signIn } from "./auth-client";
+  import { EXAMPLE_ID } from "./example";
 
   let { onSignedIn }: { onSignedIn: () => void } = $props();
   let key = $state("");
@@ -28,11 +29,12 @@
 
 <main class="page sign-in">
   <h1>Lyric Lang</h1>
-  <p>Learn a language from the songs you like. You need an invite link to join.</p>
+  <p>Learn a language from songs you like. You need an invite link to join.</p>
   {#if error}<p class="error" role="alert">{error}</p>{/if}
   <button class="primary" disabled={busy} onclick={() => attempt(async () => { await signIn(); onSignedIn(); })}>
     Sign in with your passkey
   </button>
+  <a class="secondary" href="#lesson/{EXAMPLE_ID}">Try an example</a>
   <details>
     <summary>Set up the owner account</summary>
     <form onsubmit={(event) => { event.preventDefault(); useKey(); }}>

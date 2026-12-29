@@ -44,6 +44,8 @@ async function signedIn(body: unknown): Promise<{ Cookie: string }> {
 const registerOptions = (context?: string) =>
   get(`/auth/passkey/generate-register-options${context ? `?context=${context}` : ""}`);
 
+// A queued song would be delivered in the background, after its test's database is gone.
+beforeEach(() => void vi.spyOn(env.JOB_QUEUE, "send").mockReset().mockResolvedValue(undefined as never));
 beforeAll(() => applyD1Migrations(env.DB, env.TEST_MIGRATIONS));
 beforeEach(() => vi.useRealTimers());
 
