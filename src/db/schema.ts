@@ -1,8 +1,25 @@
 import { CEFR_LEVELS } from "../types";
 import { sqliteTable, text, integer } from "drizzle-orm/sqlite-core";
 
+export * from "./auth-schema";
+
+/** Account that the API key acts as. Its first passkey needs a link made with the key. */
+export const OWNER_ID = "owner";
+
+/** One-time links that let someone register a passkey for the account userId. */
+export const invites = sqliteTable("invites", {
+  tokenHash: text("token_hash").primaryKey(),
+  /** The account is created when the link is used, so it may not exist yet. */
+  userId: text("user_id").notNull(),
+  name: text("name").notNull(),
+  createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+  expiresAt: integer("expires_at", { mode: "timestamp" }).notNull(),
+  usedAt: integer("used_at", { mode: "timestamp" }),
+});
+
 export const jobs = sqliteTable("jobs", {
   id: text("id").primaryKey(),
+  userId: text("user_id").notNull().default(OWNER_ID),
   status: text("status", {
     enum: ["pending", "processing", "complete", "failed"],
   })

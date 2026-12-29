@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { extractConcepts } from "../src/pipeline/extract";
 import { generatePlan } from "../src/pipeline/plan";
-import type { CefrLevel, Env, ExtractedConcepts } from "../src/types";
+import type { CefrLevel, ExtractedConcepts } from "../src/types";
+import type { Env } from "../src/env";
 
 const env = { OPENAI_API_KEY: "k" } as Env;
 const concepts: ExtractedConcepts = { level: "B1", vocabulary: [], grammarPatterns: [], culturalNotes: [] };

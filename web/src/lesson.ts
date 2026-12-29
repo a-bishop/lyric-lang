@@ -1,0 +1,70 @@
+import { wordsIn } from "../../src/pipeline/exercises";
+import type { ExtractedConcepts } from "../../src/types";
+
+export const LANGUAGES = ["Spanish", "German", "Brazilian Portuguese"];
+
+/** Matches names and codes, because lessons made through the API can use either. */
+export function languageCode(language: string): "es" | "de" | "pt" | undefined {
+  if (/^(es|spanish)/i.test(language)) return "es";
+  if (/^(de|german)/i.test(language)) return "de";
+  if (/^pt|portuguese/i.test(language)) return "pt";
+  return undefined;
+}
+
+export interface Note {
+  heading: string;
+  body: string;
+  label: string;
+  exampleLine: string;
+}
+
+export function notesFrom({ vocabulary, grammarPatterns }: ExtractedConcepts): Note[] {
+  return [
+    ...vocabulary.map(({ term, definition, type, register, exampleLine }) => ({
+      heading: term,
+      body: definition,
+      label: [type, register].filter((word) => word !== "standard" && word !== "neutral").join(", "),
+      exampleLine,
+    })),
+    ...grammarPatterns.map(({ pattern, explanation, exampleLine }) => ({
+      heading: pattern,
+      body: explanation,
+      label: "grammar",
+      exampleLine,
+    })),
+  ];
+}
+
+/** Padded so that containment only matches whole words. */
+const normalise = (text: string): string => ` ${wordsIn(text).join(" ")} `;
+
+/** Notes whose example is on this line. An example can be part of a line, or several lines split by "/" or a line break. */
+export function notesForLine(line: string, notes: Note[]): Note[] {
+  const target = normalise(line);
+  if (!target.trim()) return [];
+  return notes.filter(({ exampleLine }) =>
+    exampleLine
+      .split(/[\n/]/)
+      .map(normalise)
+      .some((part) => part.trim() !== "" && (target.includes(part) || (wordsIn(line).length > 1 && part.includes(target)))),
+  );
+}
+
+export interface Choices {
+  question: string;
+  options: { letter: string; text: string }[];
+}
+
+/** Splits "What is it? A) fish B) water" so the options can be buttons. */
+export function parseChoices(prompt: string): Choices | undefined {
+  const marks = [...prompt.matchAll(/(?:^|[\s(])([A-H])[).:]\s+/g)];
+  const inOrder = marks.every((mark, i) => mark[1] === "ABCDEFGH"[i]);
+  if (marks.length < 2 || !inOrder) return undefined;
+  return {
+    question: prompt.slice(0, marks[0].index).trim(),
+    options: marks.map((mark, i) => ({
+      letter: mark[1],
+      text: prompt.slice(mark.index + mark[0].length, marks[i + 1]?.index).trim(),
+    })),
+  };
+}

@@ -160,6 +160,12 @@ describe('POST /ingest', () => {
 	});
 });
 
+function insertSong(jobId: string) {
+	return env.DB.prepare(
+		'INSERT INTO song_inputs (id, job_id, title, artist, source_language, target_language, lyrics, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+	).bind(`song-${jobId}`, jobId, 'La Bamba', 'Ritchie Valens', 'es', 'en', VALID_BODY.lyrics, 0).run();
+}
+
 describe('GET /jobs/:id', () => {
 	it('returns 401 without auth', async () => {
 		const res = await fetchWorker('/jobs/nonexistent');
@@ -182,6 +188,7 @@ describe('GET /jobs/:id', () => {
 		await env.DB.prepare(
 			'INSERT INTO jobs (id, status, created_at, updated_at, retry_count) VALUES (?, ?, ?, ?, ?)'
 		).bind(jobId, 'processing', now, now, 0).run();
+		await insertSong(jobId);
 
 		const res = await fetchWorker(`/jobs/${jobId}`, { headers: AUTH_HEADER });
 		expect(res.status).toBe(200);
@@ -210,6 +217,7 @@ describe('GET /jobs/:id', () => {
 		await env.DB.prepare(
 			'INSERT INTO jobs (id, status, created_at, updated_at, retry_count) VALUES (?, ?, ?, ?, ?)'
 		).bind(jobId, 'complete', now, now, 0).run();
+		await insertSong(jobId);
 
 		await env.DB.prepare(
 			'INSERT INTO extracted_concepts (id, job_id, prompt_version, data, created_at) VALUES (?, ?, ?, ?, ?)'
@@ -236,6 +244,7 @@ describe('GET /jobs/:id', () => {
 		await env.DB.prepare(
 			'INSERT INTO jobs (id, status, created_at, updated_at, error_message, retry_count) VALUES (?, ?, ?, ?, ?, ?)'
 		).bind(jobId, 'failed', now, now, 'LLM timeout', 3).run();
+		await insertSong(jobId);
 
 		const res = await fetchWorker(`/jobs/${jobId}`, { headers: AUTH_HEADER });
 		expect(res.status).toBe(200);
@@ -243,5 +252,28 @@ describe('GET /jobs/:id', () => {
 		expect(body.status).toBe('failed');
 		expect(body.errorMessage).toBe('LLM timeout');
 		expect(body.retryCount).toBe(3);
+	});
+});
+
+describe('GET /jobs', () => {
+	it('returns 401 without auth header', async () => {
+		expect((await fetchWorker('/jobs')).status).toBe(401);
+	});
+
+	it('lists songs newest first, and each job returns its song', async () => {
+		vi.useFakeTimers({ toFake: ['Date'] });
+		const ids: string[] = [];
+		for (const [i, title] of ['Older', 'Newer'].entries()) {
+			vi.setSystemTime(new Date(2040, 0, 1 + i));
+			const res = await fetchWorker('/ingest', { method: 'POST', body: JSON.stringify({ ...VALID_BODY, title }), headers: AUTH_HEADER });
+			ids.unshift((await res.json<{ jobId: string }>()).jobId);
+		}
+		vi.useRealTimers();
+
+		const { jobs } = await (await fetchWorker('/jobs', { headers: AUTH_HEADER })).json<{ jobs: { jobId: string; title: string }[] }>();
+		expect(jobs.slice(0, 2)).toMatchObject([{ jobId: ids[0], title: 'Newer' }, { jobId: ids[1], title: 'Older' }]);
+
+		const job = await (await fetchWorker(`/jobs/${ids[1]}`, { headers: AUTH_HEADER })).json();
+		expect(job).toMatchObject({ status: 'pending', song: { title: 'Older', lyrics: VALID_BODY.lyrics } });
 	});
 });

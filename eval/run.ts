@@ -10,7 +10,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { extractConcepts } from "../src/pipeline/extract";
 import type { LlmLog, RejectedLlmLog } from "../src/pipeline/generate";
 import { generatePlan } from "../src/pipeline/plan";
-import type { Env } from "../src/types";
+import type { Env } from "../src/env";
 import { checkLesson } from "./checks";
 import { judgeLesson } from "./judge";
 import { SONGS, type EvalSong } from "./songs";
