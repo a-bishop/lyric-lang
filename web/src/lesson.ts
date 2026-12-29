@@ -75,6 +75,11 @@ export function parseChoices(prompt: string): Choices | undefined {
 export const hasOneAnswer = ({ singleAnswer, type }: Exercise): boolean =>
   type === "multiple-choice" || (singleAnswer ?? type === "gap-fill");
 
+/** The title's translation, if it says anything the title doesn't. */
+export function translatedTitle(title: string, { titleTranslation = "" }: ExtractedConcepts): string | undefined {
+  return normalise(titleTranslation).trim() && normalise(titleTranslation) !== normalise(title) ? titleTranslation : undefined;
+}
+
 /** The link the lesson was made from, or else a search for the song. */
 export function listenLink({ songUrl, title, artist }: Pick<SongInput, "songUrl" | "title" | "artist">): { href: string; label: string } {
   if (songUrl) return { href: songUrl, label: `Listen on ${songUrl.includes("spotify") ? "Spotify" : "YouTube"}` };

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { getLesson, removeLesson, SignedOutError, type Lesson } from "./api";
   import Listen from "./Listen.svelte";
-  import { answersKey, languageCode, listenLink, notesForLine, notesFrom } from "./lesson";
+  import { answersKey, languageCode, listenLink, notesForLine, notesFrom, translatedTitle } from "./lesson";
   import Practice from "./Practice.svelte";
 
   const POLL_MS = 3000;
@@ -17,6 +17,7 @@
 
   const code = $derived(lesson && languageCode(lesson.song.sourceLanguage));
   const listen = $derived(lesson && listenLink(lesson.song));
+  const translation = $derived(lesson?.status === "complete" ? translatedTitle(lesson.song.title, lesson.concepts) : undefined);
   const notes = $derived(lesson?.status === "complete" ? notesFrom(lesson.concepts) : []);
   const lines = $derived(
     lesson?.song.lyrics.split("\n").map((text) => ({ text, notes: notesForLine(text, notes) })) ?? [],
@@ -86,8 +87,15 @@
   {#if lesson}
     <header>
       <h1 lang={code}>{lesson.song.title}</h1>
+      {#if translation}<p class="translation" lang="en">{translation}</p>{/if}
       <p>{lesson.song.artist}</p>
       {#if listen}<p><a href={listen.href} target="_blank" rel="noreferrer">{listen.label}</a></p>{/if}
+      {#if lesson.status === "complete" && lesson.concepts.songSummary}
+        <details class="about">
+          <summary>What it's about</summary>
+          <p>{lesson.concepts.songSummary}</p>
+        </details>
+      {/if}
     </header>
 
     {#if lesson.status === "failed"}

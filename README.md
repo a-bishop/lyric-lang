@@ -55,6 +55,7 @@ Passkeys belong to the site's domain, so after a domain change everyone needs a 
 **GET /jobs/:id**
 - Check job status and get results
 - Returns the song and job status, plus concepts, plan and marked answers once complete
+- The concepts include `titleTranslation` (empty if the title needs none) and `songSummary`; lessons made before these were added lack both
 
 **DELETE /jobs/:id**
 - Removes the song with its lesson and answers. It does not give back one of the day's lessons

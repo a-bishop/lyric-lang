@@ -1,7 +1,7 @@
 import type { CefrLevel, SongInput } from "../types";
 
 export const PROMPT_VERSIONS = {
-  extract: "extract-v5",
+  extract: "extract-v6",
   plan: "plan-v7",
   mark: "mark-v1",
   speech: "speech-v1",
@@ -13,6 +13,8 @@ You MUST respond with ONLY valid JSON. No markdown, no explanation, no other tex
 
 Required JSON structure:
 {
+  "titleTranslation": "string",
+  "songSummary": "string",
   "level": "A1" | "A2" | "B1" | "B2" | "C1" | "C2",
   "vocabulary": [{"term": "string", "type": "slang|idiom|standard|colloquial", "register": "formal|neutral|informal|vulgar|archaic", "definition": "string", "exampleLine": "string", "difficulty": 1|2|3}],
   "grammarPatterns": [{"pattern": "string", "explanation": "string", "exampleLine": "string"}],
@@ -20,6 +22,9 @@ Required JSON structure:
 }
 
 Extract vocabulary (prioritizing slang, idioms, colloquial), grammar patterns, cultural notes. Estimate CEFR level.
+
+titleTranslation is the song's title in the target language: natural wording that fits what the title means in these lyrics. Leave it empty if the title is only a name or is already in the target language.
+songSummary says what the song is about in two or three short, plain sentences in the target language: who is speaking, what happens and the mood. Base it only on the lyrics. If they are unclear or can be read in more than one way, say so instead of choosing. Do not mention the lesson or the artist's life.
 
 exampleLine is always copied word for word from the lyrics, with no translation, note or sentence of your own. Put any other example in the definition or explanation.
 If a word or form is dated, obsolete or non-standard, say so in its definition or explanation. Words no longer used in everyday language have the register "archaic".

@@ -35,6 +35,9 @@ h1 { font-size: clamp(2.5rem, 13vw, 4rem); font-weight: 800; line-height: 0.95; 
 h2 { font-size: 1.375rem; font-weight: 600; line-height: 1.3; }
 h3 { font-size: 1.1875rem; font-weight: 700; line-height: 1.25; }
 header p { margin-top: 0.5rem; }
+.translation { font-size: 1.375rem; font-weight: 600; line-height: 1.3; }
+.about { margin-top: 0.25rem; }
+.about p { margin-top: 0; padding: 1rem; background: var(--paper); }
 .back { display: inline-block; padding: 0.625rem 0; margin-bottom: 0.75rem; font-weight: 600; }
 .error { margin: 1rem 0; padding: 0.75rem 1rem; background: var(--ink); color: var(--paper); }
 .status { margin-top: 1.5rem; font-weight: 600; }
