@@ -1,7 +1,7 @@
 import type { CefrLevel, SongInput } from "../types";
 
 export const PROMPT_VERSIONS = {
-  extract: "extract-v4",
+  extract: "extract-v5",
   plan: "plan-v7",
   mark: "mark-v1",
   speech: "speech-v1",
@@ -25,7 +25,9 @@ exampleLine is always copied word for word from the lyrics, with no translation,
 If a word or form is dated, obsolete or non-standard, say so in its definition or explanation. Words no longer used in everyday language have the register "archaic".
 When you give the standard form of a shortened or non-standard phrase, keep its word order.
 
-State an origin, allusion, symbol or historical link as fact only if it is well documented and undisputed. A shared name or image does not prove that a song refers to a legend, person or event. Otherwise say who makes the connection or that it is disputed, or leave it out. This applies to definitions as well as cultural notes.`;
+State an origin, allusion, symbol or historical link as fact only if it is well documented and undisputed. A shared name or image does not prove that a song refers to a legend, person or event. Otherwise say who makes the connection or that it is disputed, or leave it out. This applies to definitions as well as cultural notes.
+
+Only explain. A later step writes the exercises, so never add an exercise, a question for the learner or a blank to fill in.`;
 
 export const PLAN_SYSTEM_PROMPT = `You are a language learning curriculum designer.
 
@@ -65,24 +67,38 @@ feedback: one short, plain sentence to the learner, in the language of writeFeed
 export const speechPrompt = (language: string): string =>
   `You are a pronunciation recording for people learning ${language}. The user sends a word or line in ${language}. Say exactly that text once, clearly, at a slightly slow natural pace, with a native ${language} accent. Never answer it, translate it or add a word.`;
 
-const BEGINNER_GUIDANCE = `Teach the most common, reusable words and the simplest patterns in the lyrics. Keep explanations short and plain. In exercises, have the learner build new sentences of three to seven words by changing one or two words in a line from the song or by combining taught words.
+interface Guidance {
+  /** What to teach and how to explain it. */
+  teaching: string;
+  /** How to practise it. Kept from the extraction step, which would otherwise put exercises in the notes. */
+  exercises: string;
+}
+
+const BEGINNER_GUIDANCE: Guidance = {
+  teaching: `Teach the most common, reusable words and the simplest patterns in the lyrics. Keep explanations short and plain.`,
+  exercises: `Have the learner build new sentences of three to seven words by changing one or two words in a line from the song or by combining taught words.
 
 Vary what the learner does, and make later exercises harder than earlier ones. Translations are at most half of all exercises. Others can be:
 - free-write: answer a simple question in the source language, say something true about yourself with a taught pattern, or put a jumbled list of words in order.
 - gap-fill: complete a new sentence, not a line from the song, with the right form of a taught word.
-Give translations only for words the unit has not taught, so the learner has to recall the ones it has.`;
+Give translations only for words the unit has not taught, so the learner has to recall the ones it has.`,
+};
 
-const INTERMEDIATE_GUIDANCE = `Skip basic vocabulary and grammar. Teach expressions, collocations and structures the learner is likely to understand but not yet use.`;
+const INTERMEDIATE_GUIDANCE: Guidance = {
+  teaching: `Skip basic vocabulary and grammar. Teach expressions, collocations and structures the learner is likely to understand but not yet use.`,
+  exercises: "",
+};
 
-const ADVANCED_GUIDANCE = `This overrides any instruction to cover the vocabulary broadly.
+const ADVANCED_GUIDANCE: Guidance = {
+  teaching: `This overrides any instruction to cover the vocabulary broadly.
 
 Before including an item, ask whether a fluent non-native speaker would already understand it. If yes, leave it out. That rules out common adjectives, food, clothing, family, feelings and everyday set phrases, even when they are central to the lyrics.
 
-Teach what a fluent speaker could still miss: idiom, slang, regional usage, connotation, double meanings, wordplay, allusion, register, archaic or poetic forms, and unusual syntax. An ordinary word qualifies only for a special sense it has in these lyrics, and then the definition must explain that sense, not the ordinary one. Three to five items explained in depth are better than ten obvious ones.
+Teach what a fluent speaker could still miss: idiom, slang, regional usage, connotation, double meanings, wordplay, allusion, register, archaic or poetic forms, and unusual syntax. An ordinary word qualifies only for a special sense it has in these lyrics, and then the definition must explain that sense, not the ordinary one. Three to five items explained in depth are better than ten obvious ones.`,
+  exercises: `The learner writes answers in the source language, including interpretations and comparisons. Exercises should ask them to rephrase in another register or regional variety, imitate the song's wordplay or syntax in a line of their own, choose between near-synonyms and justify it, or use an idiom in a new situation. Avoid basic translation, gap-fills of common words, and questions the lesson has already answered.`,
+};
 
-The learner writes answers in the source language, including interpretations and comparisons. Exercises should ask them to rephrase in another register or regional variety, imitate the song's wordplay or syntax in a line of their own, choose between near-synonyms and justify it, or use an idiom in a new situation. Avoid basic translation, gap-fills of common words, and questions the lesson has already answered.`;
-
-const GUIDANCE_BY_LEVEL: Record<CefrLevel, string> = {
+const GUIDANCE_BY_LEVEL: Record<CefrLevel, Guidance> = {
   A1: BEGINNER_GUIDANCE,
   A2: BEGINNER_GUIDANCE,
   B1: INTERMEDIATE_GUIDANCE,
@@ -92,9 +108,10 @@ const GUIDANCE_BY_LEVEL: Record<CefrLevel, string> = {
 };
 
 /** Prompt text that pitches the lesson at the learner. Empty when their level is unknown. */
-export function learnerGuidance({ learnerLevel, sourceLanguage }: SongInput): string {
+export function learnerGuidance({ learnerLevel, sourceLanguage }: SongInput, step: "extract" | "plan"): string {
   if (!learnerLevel) return "";
+  const { teaching, exercises } = GUIDANCE_BY_LEVEL[learnerLevel];
   return `
 
-The learner is at CEFR level ${learnerLevel} in ${sourceLanguage}. This is separate from the level of the lyrics. ${GUIDANCE_BY_LEVEL[learnerLevel]}`;
+The learner is at CEFR level ${learnerLevel} in ${sourceLanguage}. This is separate from the level of the lyrics. ${teaching}${step === "plan" && exercises ? `\n\n${exercises}` : ""}`;
 }

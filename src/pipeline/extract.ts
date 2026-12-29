@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { PROMPT_VERSIONS, EXTRACT_SYSTEM_PROMPT, learnerGuidance } from "./prompts";
+import { containsExercise } from "./exercises";
 import { EXTRACT_MODEL } from "./llm-client";
 import { generateValidated, type LlmLog, type OnRejected } from "./generate";
 import { CEFR_LEVELS, type SongInput, type ExtractedConcepts } from "../types";
@@ -61,6 +62,13 @@ function validateExtractedConcepts(
     }
   }
 
+  const explanations = [
+    ...concepts.vocabulary.map((v) => v.definition),
+    ...concepts.grammarPatterns.map((g) => g.explanation),
+    ...concepts.culturalNotes,
+  ];
+  errors.push(...explanations.filter(containsExercise).map((text) => `Exercise inside a note: "${text}"`));
+
   return errors;
 }
 
@@ -84,7 +92,7 @@ Target language: ${song.targetLanguage}
 Lyrics:
 ${song.lyrics}
 
-Extract vocabulary (prioritizing slang, idioms, colloquial), grammar patterns, cultural notes. Estimate the CEFR level of the lyrics.${learnerGuidance(song)}`;
+Extract vocabulary (prioritizing slang, idioms, colloquial), grammar patterns, cultural notes. Estimate the CEFR level of the lyrics.${learnerGuidance(song, "extract")}`;
 
   const { output: concepts, log } = await generateValidated({
     apiKey: env.OPENAI_API_KEY,

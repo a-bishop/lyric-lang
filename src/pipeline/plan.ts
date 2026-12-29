@@ -124,7 +124,7 @@ export async function generatePlan(
   const userPrompt = `Song: "${song.title}" by ${song.artist}
 Source language: ${song.sourceLanguage}
 Target language: ${song.targetLanguage}
-CEFR level of the lyrics: ${concepts.level}${learnerGuidance(song)}
+CEFR level of the lyrics: ${concepts.level}${learnerGuidance(song, "plan")}
 
 Extracted concepts:
 ${JSON.stringify(concepts, null, 2)}
