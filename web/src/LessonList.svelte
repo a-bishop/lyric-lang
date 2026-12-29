@@ -1,6 +1,6 @@
 <script lang="ts">
   import { listLessons, SignedOutError, type JobSummary } from "./api";
-  import { EXAMPLE_ID } from "./example";
+  import ExampleLinks from "./ExampleLinks.svelte";
   import { languageCode } from "./lesson";
 
   let { onSignedOut }: { onSignedOut: () => void } = $props();
@@ -32,7 +32,7 @@
     <p class="empty">Learn a language from songs you like. Pick a song, and get its translation, notes on its phrases and exercises.</p>
     <div class="actions start">
       <a class="primary" href="#new">Make your first lesson</a>
-      <a class="secondary" href="#lesson/{EXAMPLE_ID}">Try an example</a>
+      <ExampleLinks />
     </div>
   {:else if lessons}
     <ul class="songs">

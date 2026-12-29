@@ -1,13 +1,14 @@
 <script lang="ts">
   import { currentPerson, type Person } from "./auth-client";
   import Account from "./Account.svelte";
-  import { EXAMPLE_ID } from "./example";
+  import { findExample } from "./examples";
+  import Home from "./Home.svelte";
   import HowItWorks from "./HowItWorks.svelte";
   import Join from "./Join.svelte";
   import Lesson from "./Lesson.svelte";
   import LessonList from "./LessonList.svelte";
   import NewLesson from "./NewLesson.svelte";
-  import SignIn from "./SignIn.svelte";
+  import Setup from "./Setup.svelte";
 
   let route = $state(location.hash.slice(1));
   let person = $state<Person>();
@@ -27,7 +28,10 @@
 
   /** Kept so that someone who looks around before joining can get back to their invite. */
   let invite = $state(location.hash.startsWith("#invite/") ? location.hash.slice(1) : undefined);
-  const home = $derived(!person && invite ? invite : "songs");
+  const home = $derived(person ? "songs" : (invite ?? ""));
+
+  /** "example" is in links shared when there was only one. */
+  const example = $derived(findExample(route === "lesson/example" ? "example-pt" : route.replace("lesson/", "")));
 
   const onSignedOut = () => (person = undefined);
 
@@ -54,10 +58,14 @@
   <Join invite={route.slice("invite/".length)} {person} {onJoined} />
 {:else if loaded && route === "help"}
   <HowItWorks {home} />
-{:else if loaded && route === `lesson/${EXAMPLE_ID}`}
-  <Lesson jobId={EXAMPLE_ID} {home} {onSignedOut} />
+{:else if loaded && example}
+  {#key example}
+    <Lesson jobId={example.id} {home} {onSignedOut} />
+  {/key}
+{:else if loaded && !person && route === "setup"}
+  <Setup />
 {:else if loaded && !person}
-  <SignIn onSignedIn={load} />
+  <Home onSignedIn={load} />
 {:else if person}
   {#if route === "new"}
     <NewLesson {onSignedOut} />

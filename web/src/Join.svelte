@@ -1,7 +1,7 @@
 <script lang="ts">
   import { join, type Person } from "./auth-client";
 
-  import { EXAMPLE_ID } from "./example";
+  import ExampleLinks from "./ExampleLinks.svelte";
 
   let { invite, person, onJoined }: { invite: string; person?: Person; onJoined: () => void } = $props();
   let error = $state("");
@@ -28,7 +28,7 @@
   {:else}
     <h1>Learn a language from songs you like</h1>
     <p>Pick a song, and get its translation, notes on its phrases and exercises.</p>
-    <a class="secondary" href="#lesson/{EXAMPLE_ID}">Try an example</a>
+    <ExampleLinks />
     <p>To join, create a passkey. You'll sign in with your face, fingerprint or screen lock. There's no password to remember.</p>
     {#if error}<p class="error" role="alert">{error}</p>{/if}
     <button class="primary" disabled={busy} onclick={create}>Create passkey</button>

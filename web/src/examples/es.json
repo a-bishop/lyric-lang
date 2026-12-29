@@ -1,0 +1,362 @@
+{
+ "jobId": "example-es",
+ "status": "complete",
+ "song": {
+  "title": "La Llorona",
+  "artist": "Traditional",
+  "sourceLanguage": "Spanish",
+  "targetLanguage": "English",
+  "learnerLevel": "B1",
+  "lyrics": "¡Ay de mí!, Llorona,\nLlorona de azul celeste,\naunque la vida me cueste, Llorona,\nno dejaré de quererte.\n\n¡Ay de mí!, Llorona, Llorona,\nLlorona, llévame al río;\ntápame con tu rebozo, Llorona,\nporque me muero de frío."
+ },
+ "concepts": {
+  "titleTranslation": "The Weeping Woman",
+  "songSummary": "The singer vows to keep loving a woman called Llorona, whatever it costs. The next verse asks her for a trip to the river and the warmth of her shawl. It's a love song, both tender and pleading.",
+  "level": "B1",
+  "phrases": [
+   {
+    "phrase": "¡Ay de mí!",
+    "meaning": "Woe is me!",
+    "explanation": "Ay de + a person forms a dramatic lament or warning. For example, ¡Ay de ti si llegas tarde! means ‘You’ll be in trouble if you’re late!’ Ay de mí sounds literary or theatrical rather than like an everyday sigh.",
+    "words": [
+     {
+      "word": "Ay de",
+      "meaning": "woe to"
+     },
+     {
+      "word": "mí",
+      "meaning": "me, the stressed pronoun used after de"
+     }
+    ],
+    "type": "idiom",
+    "register": "neutral",
+    "difficulty": 2
+   },
+   {
+    "phrase": "de azul celeste",
+    "meaning": "in sky blue",
+    "explanation": "De + a color can describe someone by what they're wearing: la mujer de rojo (the woman in red). That's the likely sense here, though the song never mentions clothes.",
+    "words": [
+     {
+      "word": "de",
+      "meaning": "in (usually “of”)"
+     },
+     {
+      "word": "azul celeste",
+      "meaning": "sky blue"
+     }
+    ],
+    "type": "standard",
+    "register": "neutral",
+    "difficulty": 2
+   },
+   {
+    "phrase": "aunque la vida me cueste",
+    "meaning": "even if it costs me my life",
+    "explanation": "Aunque followed by the subjunctive can introduce a possibility that won’t change someone’s decision: Aunque llueva, saldré (Even if it rains, I’ll go out). Here cueste is subjunctive, and la vida comes before the verb for emphasis. In everyday speech, you’re more likely to hear aunque me cueste la vida.",
+    "words": [
+     {
+      "word": "aunque",
+      "meaning": "even if"
+     },
+     {
+      "word": "la",
+      "meaning": "the"
+     },
+     {
+      "word": "vida",
+      "meaning": "life"
+     },
+     {
+      "word": "me",
+      "meaning": "me, the person who pays the cost"
+     },
+     {
+      "word": "cueste",
+      "meaning": "it costs, from costar (present subjunctive)"
+     }
+    ],
+    "type": "standard",
+    "register": "neutral",
+    "difficulty": 3
+   },
+   {
+    "phrase": "no dejaré de quererte",
+    "meaning": "I won’t stop loving you.",
+    "explanation": "Dejar de + an infinitive means to stop doing something. Negating it in the future makes a pledge to keep doing it: No dejaré de intentarlo (I won’t stop trying). The object pronoun te attaches directly to the infinitive querer.",
+    "words": [
+     {
+      "word": "no",
+      "meaning": "not"
+     },
+     {
+      "word": "dejaré de",
+      "meaning": "I will stop, from dejar de; future tense"
+     },
+     {
+      "word": "quererte",
+      "meaning": "to love you, from querer + te"
+     }
+    ],
+    "type": "standard",
+    "register": "neutral",
+    "difficulty": 2
+   },
+   {
+    "phrase": "tápame con tu rebozo",
+    "meaning": "Cover me with your shawl.",
+    "explanation": "With an affirmative tú command, the object pronoun attaches to the end. A written accent can mark the original stress after the pronoun is added, as in Abrígame con la manta (Wrap me up in the blanket).",
+    "words": [
+     {
+      "word": "tápame",
+      "meaning": "cover me, from tapar + me; affirmative tú command"
+     },
+     {
+      "word": "con",
+      "meaning": "with"
+     },
+     {
+      "word": "tu",
+      "meaning": "your"
+     },
+     {
+      "word": "rebozo",
+      "meaning": "a long shawl or wrap"
+     }
+    ],
+    "type": "standard",
+    "register": "neutral",
+    "difficulty": 2
+   },
+   {
+    "phrase": "me muero de frío",
+    "meaning": "I’m freezing.",
+    "explanation": "In everyday speech, morirse de + a feeling or physical sensation often exaggerates how strong it is: Me muero de hambre (I’m starving). It doesn’t normally mean the person is actually dying.",
+    "words": [
+     {
+      "word": "me muero de",
+      "meaning": "I’m dying of, from morirse de; present tense"
+     },
+     {
+      "word": "frío",
+      "meaning": "cold"
+     }
+    ],
+    "type": "idiom",
+    "register": "informal",
+    "difficulty": 2
+   }
+  ],
+  "culturalNotes": [
+   "“La Llorona” is a traditional Mexican song with many versions. The verses and their order can change from one performance to another.",
+   "La Llorona is also the name of a figure in Mexican and other Latin American folklore. These verses address someone by that name but don’t explicitly retell the legend.",
+   "A rebozo is a traditional Mexican wrap. It can be worn over the shoulders or head, and it can also be used to carry a child. In this verse, the speaker wants it for warmth."
+  ],
+  "lines": [
+   {
+    "line": "¡Ay de mí!, Llorona,",
+    "translation": "Woe is me, Llorona,",
+    "words": [
+     {
+      "word": "¡Ay de mí!",
+      "meaning": "Woe is me!; a dramatic lament"
+     },
+     {
+      "word": "Llorona",
+      "meaning": "weeping woman; here, what the singer calls her"
+     }
+    ]
+   },
+   {
+    "line": "Llorona de azul celeste,",
+    "translation": "Llorona in sky blue,",
+    "words": [
+     {
+      "word": "Llorona",
+      "meaning": "weeping woman; here, what the singer calls her"
+     },
+     {
+      "word": "de azul celeste",
+      "meaning": "in sky blue"
+     }
+    ]
+   },
+   {
+    "line": "aunque la vida me cueste, Llorona,",
+    "translation": "even if it costs me my life, Llorona,",
+    "words": [
+     {
+      "word": "aunque",
+      "meaning": "even if"
+     },
+     {
+      "word": "la vida",
+      "meaning": "life"
+     },
+     {
+      "word": "me cueste",
+      "meaning": "it costs me (from costar); subjunctive"
+     },
+     {
+      "word": "Llorona",
+      "meaning": "weeping woman; here, what the singer calls her"
+     }
+    ]
+   },
+   {
+    "line": "no dejaré de quererte.",
+    "translation": "I won’t stop loving you.",
+    "words": [
+     {
+      "word": "no",
+      "meaning": "not"
+     },
+     {
+      "word": "dejaré",
+      "meaning": "I will stop (from dejar); negated here, “won’t stop”"
+     },
+     {
+      "word": "de",
+      "meaning": "from; used with dejar to mean “stop doing”"
+     },
+     {
+      "word": "quererte",
+      "meaning": "loving you; querer (to love) + te (you)"
+     }
+    ]
+   },
+   {
+    "line": "¡Ay de mí!, Llorona, Llorona,",
+    "translation": "Woe is me, Llorona, Llorona,",
+    "words": [
+     {
+      "word": "¡Ay de mí!",
+      "meaning": "Woe is me!; a dramatic lament"
+     },
+     {
+      "word": "Llorona",
+      "meaning": "weeping woman; here, what the singer calls her"
+     }
+    ]
+   },
+   {
+    "line": "Llorona, llévame al río;",
+    "translation": "Llorona, take me to the river;",
+    "words": [
+     {
+      "word": "Llorona",
+      "meaning": "weeping woman; here, what the singer calls her"
+     },
+     {
+      "word": "llévame",
+      "meaning": "take me; llevar (to take) + me"
+     },
+     {
+      "word": "al",
+      "meaning": "to the (a + el)"
+     },
+     {
+      "word": "río",
+      "meaning": "river"
+     }
+    ]
+   },
+   {
+    "line": "tápame con tu rebozo, Llorona,",
+    "translation": "cover me with your shawl, Llorona,",
+    "words": [
+     {
+      "word": "tápame",
+      "meaning": "cover me; tapar (to cover) + me"
+     },
+     {
+      "word": "con",
+      "meaning": "with"
+     },
+     {
+      "word": "tu",
+      "meaning": "your"
+     },
+     {
+      "word": "rebozo",
+      "meaning": "shawl"
+     },
+     {
+      "word": "Llorona",
+      "meaning": "weeping woman; here, what the singer calls her"
+     }
+    ]
+   },
+   {
+    "line": "porque me muero de frío.",
+    "translation": "because I’m freezing.",
+    "words": [
+     {
+      "word": "porque",
+      "meaning": "because"
+     },
+     {
+      "word": "me muero de frío",
+      "meaning": "I’m freezing; literally, “I’m dying of cold”"
+     }
+    ]
+   }
+  ]
+ },
+ "plan": {
+  "summary": "",
+  "estimatedHours": 0,
+  "units": [
+   {
+    "order": 1,
+    "title": "Practice the phrases",
+    "focusType": "vocabulary",
+    "items": [],
+    "exercises": [
+     {
+      "type": "gap-fill",
+      "prompt": "Complete “I won’t stop singing”: “No dejaré ___ cantar.”",
+      "answer": "de",
+      "hint": "In the song: “no dejaré de quererte”.",
+      "singleAnswer": true
+     },
+     {
+      "type": "multiple-choice",
+      "prompt": "What does “me muero de frío” mean? A) I’m afraid of the cold. B) I’m freezing. C) I died in winter.",
+      "answer": "B) I’m freezing.",
+      "hint": "It exaggerates, like “I’m dying of cold”.",
+      "singleAnswer": true
+     },
+     {
+      "type": "gap-fill",
+      "prompt": "Complete “Even if it rains, I’ll go out” with a word from the song: “___ llueva, saldré.”",
+      "answer": "Aunque",
+      "hint": "It starts the line about what love might cost.",
+      "singleAnswer": true
+     },
+     {
+      "type": "gap-fill",
+      "prompt": "Complete “I’m starving” with a word from the song: “Me ___ de hambre.”",
+      "answer": "muero",
+      "hint": "The song says it about the cold.",
+      "singleAnswer": true
+     },
+     {
+      "type": "gap-fill",
+      "prompt": "Complete “I want to go to the river”: “Quiero ir ___ río.”",
+      "answer": "al",
+      "hint": "A + el become one word, as in “llévame al río”.",
+      "singleAnswer": true
+     }
+    ],
+    "reviewSchedule": {
+     "initialReviewDays": 1,
+     "intervals": [
+      3
+     ]
+    }
+   }
+  ]
+ },
+ "answers": []
+}

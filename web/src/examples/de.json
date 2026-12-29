@@ -1,0 +1,407 @@
+{
+ "jobId": "example-de",
+ "status": "complete",
+ "song": {
+  "title": "Die Gedanken sind frei",
+  "artist": "Traditional",
+  "sourceLanguage": "German",
+  "targetLanguage": "English",
+  "learnerLevel": "A2",
+  "lyrics": "Die Gedanken sind frei,\nwer kann sie erraten?\nSie fliehen vorbei\nwie nächtliche Schatten;\nkein Mensch kann sie wissen,\nkein Kerker verschließen.\nWer weiß, was es sei?\nDie Gedanken sind frei."
+ },
+ "concepts": {
+  "titleTranslation": "Thoughts Are Free",
+  "songSummary": "The speaker says that no one can guess another person's thoughts and that even a prison cannot lock them away. The mood is quiet but defiant.",
+  "level": "B1",
+  "phrases": [
+   {
+    "phrase": "Die Gedanken sind frei",
+    "meaning": "Thoughts are free.",
+    "explanation": "German often uses the definite article with a plural noun when speaking about that whole group. After sein, the adjective has no ending: Die Türen sind offen (The doors are open).",
+    "words": [
+     {
+      "word": "Die",
+      "meaning": "the (plural)"
+     },
+     {
+      "word": "Gedanken",
+      "meaning": "thoughts, plural of der Gedanke"
+     },
+     {
+      "word": "sind",
+      "meaning": "are, from sein"
+     },
+     {
+      "word": "frei",
+      "meaning": "free"
+     }
+    ],
+    "type": "standard",
+    "register": "neutral",
+    "difficulty": 1
+   },
+   {
+    "phrase": "wer kann sie erraten",
+    "meaning": "Who can guess them?",
+    "explanation": "In a question with wer as the subject, kann comes right after wer and the main verb goes at the end: Wer kann mir helfen? (Who can help me?)",
+    "words": [
+     {
+      "word": "wer",
+      "meaning": "who"
+     },
+     {
+      "word": "kann",
+      "meaning": "can, from können"
+     },
+     {
+      "word": "sie",
+      "meaning": "them (the thoughts)"
+     },
+     {
+      "word": "erraten",
+      "meaning": "to guess correctly"
+     }
+    ],
+    "type": "standard",
+    "register": "neutral",
+    "difficulty": 1
+   },
+   {
+    "phrase": "Sie fliehen vorbei",
+    "meaning": "They slip past.",
+    "explanation": "Vorbei can go with a verb of movement: Der Bus fährt vorbei (The bus drives past). Using fliehen for thoughts is poetic: it makes them seem as if they are escaping.",
+    "words": [
+     {
+      "word": "Sie",
+      "meaning": "they (the thoughts)"
+     },
+     {
+      "word": "fliehen",
+      "meaning": "flee, from fliehen"
+     },
+     {
+      "word": "vorbei",
+      "meaning": "past, by"
+     }
+    ],
+    "type": "standard",
+    "register": "neutral",
+    "difficulty": 2
+   },
+   {
+    "phrase": "wie nächtliche Schatten",
+    "meaning": "like shadows at night",
+    "explanation": "Use wie to make a comparison. Here the plural noun has no article, so the adjective ends in -e, as in wie kleine Wolken (like small clouds).",
+    "words": [
+     {
+      "word": "wie",
+      "meaning": "like, as"
+     },
+     {
+      "word": "nächtliche",
+      "meaning": "nocturnal, from nächtlich"
+     },
+     {
+      "word": "Schatten",
+      "meaning": "shadows, plural of der Schatten"
+     }
+    ],
+    "type": "standard",
+    "register": "neutral",
+    "difficulty": 2
+   },
+   {
+    "phrase": "kein Mensch",
+    "meaning": "no one",
+    "explanation": "This is a common way to say nobody, especially for emphasis: Kein Mensch ist perfekt (Nobody is perfect).",
+    "words": [
+     {
+      "word": "kein",
+      "meaning": "no, not a single"
+     },
+     {
+      "word": "Mensch",
+      "meaning": "person"
+     }
+    ],
+    "type": "standard",
+    "register": "neutral",
+    "difficulty": 1
+   },
+   {
+    "phrase": "kein Kerker verschließen",
+    "meaning": "no prison can lock them away",
+    "explanation": "The line leaves out kann sie, which carries over from the previous line: kein Kerker kann sie verschließen. German can skip repeated words in parallel clauses: Mia kann gut singen, Leo gut tanzen (Mia can sing well, Leo can dance well). Kerker sounds old-fashioned; Gefängnis is the everyday word.",
+    "words": [
+     {
+      "word": "kein",
+      "meaning": "no, not a single"
+     },
+     {
+      "word": "Kerker",
+      "meaning": "dungeon, prison"
+     },
+     {
+      "word": "verschließen",
+      "meaning": "to lock shut"
+     }
+    ],
+    "type": "standard",
+    "register": "formal",
+    "difficulty": 3
+   },
+   {
+    "phrase": "Wer weiß, was es sei?",
+    "meaning": "Who knows what it might be?",
+    "explanation": "The verb goes at the end of the embedded question after was. Sei is a subjunctive form that sounds literary and old-fashioned here. In everyday German, you would say Wer weiß, was es ist? The same word order appears in Ich weiß, wo er ist (I know where he is).",
+    "words": [
+     {
+      "word": "Wer",
+      "meaning": "who"
+     },
+     {
+      "word": "weiß",
+      "meaning": "knows, from wissen"
+     },
+     {
+      "word": "was",
+      "meaning": "what"
+     },
+     {
+      "word": "es",
+      "meaning": "it"
+     },
+     {
+      "word": "sei",
+      "meaning": "is or might be, subjunctive form of sein"
+     }
+    ],
+    "type": "standard",
+    "register": "archaic",
+    "difficulty": 3
+   }
+  ],
+  "culturalNotes": [
+   "This traditional German-language folk song has been sung in different versions. In this stanza, the title line opens and closes the verse.",
+   "The image of a dungeon makes a contrast: someone can be locked up, but their thoughts cannot. The song has long been associated with freedom of thought."
+  ],
+  "lines": [
+   {
+    "line": "Die Gedanken sind frei,",
+    "translation": "Thoughts are free,",
+    "words": [
+     {
+      "word": "Die",
+      "meaning": "the"
+     },
+     {
+      "word": "Gedanken",
+      "meaning": "thoughts"
+     },
+     {
+      "word": "sind",
+      "meaning": "are"
+     },
+     {
+      "word": "frei",
+      "meaning": "free"
+     }
+    ]
+   },
+   {
+    "line": "wer kann sie erraten?",
+    "translation": "Who can guess them?",
+    "words": [
+     {
+      "word": "wer",
+      "meaning": "who"
+     },
+     {
+      "word": "kann",
+      "meaning": "can"
+     },
+     {
+      "word": "sie",
+      "meaning": "them"
+     },
+     {
+      "word": "erraten",
+      "meaning": "guess"
+     }
+    ]
+   },
+   {
+    "line": "Sie fliehen vorbei",
+    "translation": "They slip past",
+    "words": [
+     {
+      "word": "Sie",
+      "meaning": "they"
+     },
+     {
+      "word": "fliehen vorbei",
+      "meaning": "slip past; fliehen means “to flee”"
+     }
+    ]
+   },
+   {
+    "line": "wie nächtliche Schatten;",
+    "translation": "like shadows at night;",
+    "words": [
+     {
+      "word": "wie",
+      "meaning": "like"
+     },
+     {
+      "word": "nächtliche",
+      "meaning": "nighttime"
+     },
+     {
+      "word": "Schatten",
+      "meaning": "shadows"
+     }
+    ]
+   },
+   {
+    "line": "kein Mensch kann sie wissen,",
+    "translation": "no one can know them,",
+    "words": [
+     {
+      "word": "kein Mensch",
+      "meaning": "no one"
+     },
+     {
+      "word": "kann",
+      "meaning": "can"
+     },
+     {
+      "word": "sie",
+      "meaning": "them"
+     },
+     {
+      "word": "wissen",
+      "meaning": "know"
+     }
+    ]
+   },
+   {
+    "line": "kein Kerker verschließen.",
+    "translation": "no prison can lock them away.",
+    "words": [
+     {
+      "word": "kein Kerker",
+      "meaning": "no prison"
+     },
+     {
+      "word": "verschließen",
+      "meaning": "lock away"
+     }
+    ]
+   },
+   {
+    "line": "Wer weiß, was es sei?",
+    "translation": "Who knows what it might be?",
+    "words": [
+     {
+      "word": "Wer",
+      "meaning": "who"
+     },
+     {
+      "word": "weiß",
+      "meaning": "knows, from wissen"
+     },
+     {
+      "word": "was",
+      "meaning": "what"
+     },
+     {
+      "word": "es",
+      "meaning": "it"
+     },
+     {
+      "word": "sei",
+      "meaning": "might be; literary subjunctive of sein"
+     }
+    ]
+   },
+   {
+    "line": "Die Gedanken sind frei.",
+    "translation": "Thoughts are free.",
+    "words": [
+     {
+      "word": "Die",
+      "meaning": "the"
+     },
+     {
+      "word": "Gedanken",
+      "meaning": "thoughts"
+     },
+     {
+      "word": "sind",
+      "meaning": "are"
+     },
+     {
+      "word": "frei",
+      "meaning": "free"
+     }
+    ]
+   }
+  ]
+ },
+ "plan": {
+  "summary": "",
+  "estimatedHours": 0,
+  "units": [
+   {
+    "order": 1,
+    "title": "Practice the phrases",
+    "focusType": "vocabulary",
+    "items": [],
+    "exercises": [
+     {
+      "type": "gap-fill",
+      "prompt": "Complete “The doors are open” with a form of sein: “Die Türen ___ offen.”",
+      "answer": "sind",
+      "hint": "It’s in the song’s title.",
+      "singleAnswer": true
+     },
+     {
+      "type": "multiple-choice",
+      "prompt": "What does “kein Kerker verschließen” mean in the song? A) No one can guess them. B) No prison can lock them away. C) No prison is ever locked.",
+      "answer": "B) No prison can lock them away.",
+      "hint": "The words “kann sie” carry over from the line before.",
+      "singleAnswer": true
+     },
+     {
+      "type": "gap-fill",
+      "prompt": "Complete “Who can help me?”: “Wer ___ mir helfen?”",
+      "answer": "kann",
+      "hint": "In the song: “wer kann sie erraten?”",
+      "singleAnswer": true
+     },
+     {
+      "type": "gap-fill",
+      "prompt": "Complete “Nobody is perfect”: “___ Mensch ist perfekt.”",
+      "answer": "Kein",
+      "hint": "In the song, nobody can know your thoughts.",
+      "singleAnswer": true
+     },
+     {
+      "type": "gap-fill",
+      "prompt": "Complete “a cloud like a shadow”: “eine Wolke ___ ein Schatten”.",
+      "answer": "wie",
+      "hint": "The song compares thoughts to shadows.",
+      "singleAnswer": true
+     }
+    ],
+    "reviewSchedule": {
+     "initialReviewDays": 1,
+     "intervals": [
+      3
+     ]
+    }
+   }
+  ]
+ },
+ "answers": []
+}
