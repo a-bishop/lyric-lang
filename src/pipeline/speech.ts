@@ -5,6 +5,9 @@ import { SPEECH_MODEL } from "./llm-client";
 import { PROMPT_VERSIONS, speechPrompt } from "./prompts";
 import { LlmOutputError, withRetry } from "./retry";
 
+// Digits are transcribed as words, and Japanese and Chinese words can be written in more than one script.
+const VARIABLE_SPELLING = /[\d\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
+
 const VOICE = "cedar";
 const TIMEOUT_MS = 30_000;
 const SAMPLE_RATE = 24_000;
@@ -19,7 +22,7 @@ export type NoteKind = "vocabulary" | "grammar";
 export function spokenText(concepts: ExtractedConcepts, kind: NoteKind, index: number): string | undefined {
   const text = kind === "grammar" ? concepts.grammarPatterns[index]?.exampleLine : concepts.vocabulary[index]?.term;
   // Terms can look like "der Gedanke (plural: die Gedanken)" or "frio / fria".
-  return text?.replace(/\s*\([^)]*\)/g, "").replace(/\s*[/\n]\s*/g, ", ").trim() || undefined;
+  return text?.replace(/\s*[(（][^)）]*[)）]/g, "").replace(/\s*[/／\n]\s*/g, ", ").trim() || undefined;
 }
 
 /** Identifies a recording by everything that decides how it sounds. */
@@ -59,8 +62,8 @@ export async function recordSpeech(text: string, language: string, apiKey: strin
       const { choices, usage } = await response.json<SpeechResponse>();
       const audio = choices?.[0]?.message?.audio;
       if (!audio?.data) throw new LlmOutputError("The model returned no audio");
-      // The model can answer the text or add to it instead of reading it. Digits are transcribed as words.
-      if (!/\d/.test(text) && wordsIn(audio.transcript).join(" ") !== wordsIn(text).join(" ")) {
+      // The model can answer the text or add to it instead of reading it.
+      if (!VARIABLE_SPELLING.test(text) && wordsIn(audio.transcript).join(" ") !== wordsIn(text).join(" ")) {
         throw new LlmOutputError(`The model said "${audio.transcript}" instead of "${text}"`);
       }
 

@@ -71,12 +71,12 @@
 {#snippet noteCard(note: ReturnType<typeof notesFrom>[number])}
   <div class="note">
     <div class="heading">
-      <h3 lang={code}>{note.heading}</h3>
+      <h3 lang={code} dir="auto">{note.heading}</h3>
       <Listen {jobId} note={note.speech} name={note.heading} />
     </div>
     {#if note.label}<p class="label">{note.label}</p>{/if}
     <p>{note.body}</p>
-    {#if note.speech.startsWith("grammar") && tab === "Notes"}<p class="quote" lang={code}>{note.exampleLine}</p>{/if}
+    {#if note.speech.startsWith("grammar") && tab === "Notes"}<p class="quote" lang={code} dir="auto">{note.exampleLine}</p>{/if}
   </div>
 {/snippet}
 
@@ -97,7 +97,7 @@
     {/if}
 
     {#if tab === "Lyrics"}
-      <div class="lyrics" lang={code}>
+      <div class="lyrics" lang={code} dir="auto">
         {#each lines as line, i (i)}
           {#if line.notes.length > 0}
             <button class="line" aria-expanded={openLine === i} onclick={() => (openLine = openLine === i ? undefined : i)}>

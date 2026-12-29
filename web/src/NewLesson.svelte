@@ -1,14 +1,19 @@
 <script lang="ts">
   import { CEFR_LEVELS, type CefrLevel, type LyricsMatch } from "../../src/types";
   import { createLesson, findLyrics, SignedOutError } from "./api";
-  import { languageCode, LANGUAGES } from "./lesson";
+  import { detectLanguage, LANGUAGES } from "./language";
+  import { languageCode } from "./lesson";
 
   let { onSignedOut }: { onSignedOut: () => void } = $props();
   const rememberedLevel = (name: string) => (localStorage.getItem(`level:${name}`) as CefrLevel | null) ?? undefined;
 
-  const lastLanguage = LANGUAGES.find((name) => name === localStorage.getItem("language")) ?? LANGUAGES[0];
+  const lastLanguage = localStorage.getItem("language") ?? LANGUAGES[0];
   let language = $state(lastLanguage);
   let level = $state(rememberedLevel(lastLanguage));
+  /** The person picked the language, so detection only advises. */
+  let picked = $state(false);
+  let detected = $state<string>();
+  let naming = $state(false);
   let title = $state("");
   let artist = $state("");
   let lyrics = $state("");
@@ -21,6 +26,42 @@
   let typing = $state(false);
   let error = $state("");
   let busy = $state(false);
+
+  const options = $derived(
+    [...new Set([...LANGUAGES, detected, naming ? undefined : language])].filter((name) => name && name !== "English") as string[],
+  );
+
+  function setLanguage(name: string) {
+    language = name;
+    level = rememberedLevel(name);
+    naming = false;
+  }
+
+  function pick(name: string) {
+    picked = true;
+    setLanguage(name);
+  }
+
+  function nameAnother() {
+    picked = true;
+    naming = true;
+    language = "";
+    level = undefined;
+  }
+
+  $effect(() => {
+    const text = lyrics;
+    let stale = false;
+    detectLanguage(text).then(
+      (name) => {
+        if (stale) return;
+        detected = name;
+        if (name && name !== "English" && !picked) setLanguage(name);
+      },
+      () => {}, // Without detection, the person can still pick.
+    );
+    return () => (stale = true);
+  });
 
   async function search(event: SubmitEvent) {
     event.preventDefault();
@@ -38,6 +79,7 @@
 
   function choose(match: LyricsMatch) {
     ({ title, artist, lyrics } = match);
+    picked = false;
     typing = true;
   }
 
@@ -106,15 +148,31 @@
   {:else}
     <button class="secondary own" onclick={searchAgain}>Search for a song</button>
     <form onsubmit={submit}>
+      <label>Song <input bind:value={title} maxlength="300" required /></label>
+      <label>Artist <input bind:value={artist} maxlength="300" /></label>
+      <label>Lyrics <textarea bind:value={lyrics} dir="auto" rows="9" maxlength="20000" required spellcheck="false"></textarea></label>
       <fieldset>
         <legend>Language</legend>
         <div class="choices">
-          {#each LANGUAGES as option (option)}
+          {#each options as option (option)}
             <label class="chip">
-              <input type="radio" name="language" value={option} bind:group={language} onchange={() => (level = rememberedLevel(option))} />
+              <input type="radio" name="language" checked={!naming && language === option} onchange={() => pick(option)} />
               {option}
             </label>
           {/each}
+          <label class="chip"><input type="radio" name="language" checked={naming} onchange={nameAnother} />Another</label>
+        </div>
+        {#if naming}
+          <label class="name">Which language? <input bind:value={language} maxlength="50" required autocorrect="off" /></label>
+        {/if}
+        <div role="status">
+          {#if detected === "English"}
+            <p class="help">These lyrics look English. Lessons are explained in English, so use a song in the language you're learning.</p>
+          {:else if detected && detected !== language && !naming}
+            <p class="help">These lyrics look like {detected}.</p>
+          {:else if !LANGUAGES.includes(language)}
+            <p class="help">Lessons are tested in {LANGUAGES.slice(0, -1).join(", ")} and {LANGUAGES.at(-1)}. Others can have more mistakes.</p>
+          {/if}
         </div>
       </fieldset>
       <fieldset>
@@ -126,9 +184,6 @@
         </div>
         <p class="help">A1 is a beginner, C2 is close to a native speaker.</p>
       </fieldset>
-      <label>Song <input bind:value={title} maxlength="300" required /></label>
-      <label>Artist <input bind:value={artist} maxlength="300" /></label>
-      <label>Lyrics <textarea bind:value={lyrics} rows="9" maxlength="20000" required spellcheck="false"></textarea></label>
       {#if error}<p class="error" role="alert">{error}</p>{/if}
       <button class="primary" disabled={busy}>{busy ? "Sending…" : "Make the lesson"}</button>
     </form>

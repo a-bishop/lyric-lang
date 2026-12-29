@@ -1,8 +1,6 @@
 import { wordsIn } from "../../src/pipeline/exercises";
 import type { Exercise, ExtractedConcepts, SongInput } from "../../src/types";
 
-export const LANGUAGES = ["Spanish", "German", "Brazilian Portuguese"];
-
 /** Matches names and codes, because lessons made through the API can use either. */
 export function languageCode(language: string): "es" | "de" | "pt" | undefined {
   if (/^(es|spanish)/i.test(language)) return "es";

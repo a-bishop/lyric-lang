@@ -5,6 +5,7 @@ import { nanoid } from "nanoid";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { extractedConcepts, jobs, learningPlans, llmLogs, markedAnswers, paidRequests, songInputs } from "../src/db/schema";
 import worker from "../src/index";
+import { spokenText } from "../src/pipeline/speech";
 import type { Exercise, ExtractedConcepts } from "../src/types";
 
 const KEY = { Authorization: "Bearer test-api-key" };
@@ -136,6 +137,17 @@ describe("removing a song", () => {
     expect((await remove(theirs, {})).status).toBe(401);
     expect((await remove(theirs)).status).toBe(404);
     expect(await db.select().from(jobs).where(eq(jobs.id, theirs))).toHaveLength(1);
+  });
+});
+
+describe("spokenText", () => {
+  it.each([
+    ["der Gedanke (plural: die Gedanken)", "der Gedanke"],
+    ["空（そら）", "空"],
+    ["frio / fria", "frio, fria"],
+  ])("reads %s as %s", (term, spoken) => {
+    const vocabulary = [{ ...CONCEPTS.vocabulary[0], term }];
+    expect(spokenText({ ...CONCEPTS, vocabulary }, "vocabulary", 0)).toBe(spoken);
   });
 });
 
