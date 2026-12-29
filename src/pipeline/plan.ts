@@ -70,10 +70,7 @@ function validateLearningPlan(
       errors.push("Expected 3-5 learning units");
     }
 
-    const allItems = new Set([
-      ...concepts.vocabulary.map((v) => v.term),
-      ...concepts.grammarPatterns.map((g) => g.pattern),
-    ]);
+    const allItems = new Set(concepts.phrases.map(({ phrase }) => phrase));
     const coveredItems = findCoveredTerms([...allItems], plan);
     const coverageRatio = coveredItems.length / allItems.size;
     if (coverageRatio < 0.5 && allItems.size > 5) {
@@ -122,7 +119,7 @@ export async function generatePlan(
   const logger = createLogger(jobId);
 
   // Left out because exercises are written about the language, not the story.
-  const { titleTranslation: _title, songSummary: _summary, ...taught } = concepts;
+  const { titleTranslation: _title, songSummary: _summary, lines: _lines, ...taught } = concepts;
 
   const userPrompt = `Song: "${song.title}" by ${song.artist}
 Source language: ${song.sourceLanguage}

@@ -21,8 +21,9 @@ import { extractConcepts } from "./pipeline/extract";
 import { markAnswer, markWithoutModel } from "./pipeline/mark";
 import { generatePlan } from "./pipeline/plan";
 import { audioResponse, clipId, recordSpeech, spokenText, toWav, type NoteKind } from "./pipeline/speech";
+import { translateLines } from "./pipeline/translate";
 import type { LlmLog } from "./pipeline/generate";
-import type { ExtractedConcepts, JobMessage, LearningPlan, Mark, SongInput } from "./types";
+import type { ExtractedConcepts, JobMessage, LearningPlan, Mark, SongInput, StoredConcepts } from "./types";
 import type { Env } from "./env";
 import { findLyrics, SearchError } from "./lyrics";
 import { createLogger, type Logger } from "./logger";
@@ -315,7 +316,7 @@ app.post("/jobs/:id/answers", async (c) => {
   return c.json({ exercise: position, answer, ...mark });
 });
 
-app.get("/jobs/:id/speech/:kind{vocabulary|grammar}/:index{[0-9]+}", async (c) => {
+app.get("/jobs/:id/speech/:kind{phrase|vocabulary|grammar}/:index{[0-9]+}", async (c) => {
   const userId = await getUserId(c);
   if (!userId) return c.json({ error: "Unauthorized" }, 401);
 
@@ -357,7 +358,7 @@ const RETRY_DELAY_SECONDS = 60;
 
 type Db = ReturnType<typeof drizzle>;
 
-function insertLlmLog(db: Db, jobId: string, stage: "extract" | "plan" | "mark" | "speech", log: LlmLog & { error?: string }) {
+function insertLlmLog(db: Db, jobId: string, stage: "extract" | "plan" | "translate" | "mark" | "speech", log: LlmLog & { error?: string }) {
   return db.insert(llmLogs).values({ id: nanoid(), jobId, stage, ...log, createdAt: new Date() });
 }
 
@@ -372,14 +373,14 @@ async function loadSong(db: Db, jobId: string): Promise<SongInput> {
   };
 }
 
-async function latestConcepts(db: Db, jobId: string): Promise<ExtractedConcepts | undefined> {
+async function latestConcepts(db: Db, jobId: string): Promise<StoredConcepts | undefined> {
   const [row] = await db
     .select()
     .from(extractedConcepts)
     .where(eq(extractedConcepts.jobId, jobId))
     .orderBy(desc(extractedConcepts.createdAt))
     .limit(1);
-  return row && (JSON.parse(row.data) as ExtractedConcepts);
+  return row && (JSON.parse(row.data) as StoredConcepts);
 }
 
 async function latestPlan(db: Db, jobId: string): Promise<LearningPlan | undefined> {
@@ -395,7 +396,7 @@ async function latestPlan(db: Db, jobId: string): Promise<LearningPlan | undefin
 /** Reuses concepts stored by an earlier delivery, so a retry after a planning failure does not extract again. */
 async function getOrExtractConcepts(db: Db, song: SongInput, env: Env, jobId: string): Promise<ExtractedConcepts> {
   const stored = await latestConcepts(db, jobId);
-  if (stored) return stored;
+  if (stored && "phrases" in stored) return stored;
 
   const { concepts, log } = await extractConcepts(song, env, jobId, async (rejected) => {
     await insertLlmLog(db, jobId, "extract", rejected);
@@ -425,9 +426,14 @@ async function processJob(db: Db, env: Env, jobId: string, logger: Logger): Prom
 
   const song = await loadSong(db, jobId);
   const concepts = await getOrExtractConcepts(db, song, env, jobId);
-  const { plan, log } = await generatePlan(song, concepts, env, jobId, async (rejected) => {
-    await insertLlmLog(db, jobId, "plan", rejected);
-  });
+  const [{ plan, log }, translated] = await Promise.all([
+    generatePlan(song, concepts, env, jobId, async (rejected) => {
+      await insertLlmLog(db, jobId, "plan", rejected);
+    }),
+    translateLines(song, concepts, env, jobId, async (rejected) => {
+      await insertLlmLog(db, jobId, "translate", rejected);
+    }),
+  ]);
 
   // One transaction, so a job never holds a plan without being complete.
   await db.batch([
@@ -439,6 +445,11 @@ async function processJob(db: Db, env: Env, jobId: string, logger: Logger): Prom
       createdAt: new Date(),
     }),
     insertLlmLog(db, jobId, "plan", log),
+    ...translated.logs.map((translateLog) => insertLlmLog(db, jobId, "translate", translateLog)),
+    db
+      .update(extractedConcepts)
+      .set({ data: JSON.stringify({ ...concepts, lines: translated.lines } satisfies ExtractedConcepts) })
+      .where(eq(extractedConcepts.jobId, jobId)),
     db.update(jobs).set({ status: "complete", updatedAt: new Date() }).where(eq(jobs.id, jobId)),
   ]);
   logger.info("Job completed successfully");

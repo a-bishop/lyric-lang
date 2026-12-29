@@ -6,7 +6,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { extractedConcepts, jobs, learningPlans, llmLogs, markedAnswers, paidRequests, songInputs } from "../src/db/schema";
 import worker from "../src/index";
 import { spokenText } from "../src/pipeline/speech";
-import type { Exercise, ExtractedConcepts } from "../src/types";
+import type { Exercise, ExtractedConcepts, StoredConcepts, WordConcepts } from "../src/types";
 
 const KEY = { Authorization: "Bearer test-api-key" };
 const db = drizzle(env.DB);
@@ -15,7 +15,8 @@ const EXERCISES: Exercise[] = [
   { type: "multiple-choice", prompt: "What is it? A) fish B) water C) a boat", answer: "C — a boat" },
   { type: "translation", prompt: "Translate: “The canoe turned over.”", answer: "A canoa virou." },
 ];
-const CONCEPTS: ExtractedConcepts = {
+/** Notes in the form older lessons have. */
+const CONCEPTS: WordConcepts = {
   level: "A1",
   vocabulary: [
     { term: "frio / fria (adjective)", type: "standard", register: "neutral", definition: "", exampleLine: "", difficulty: 1 },
@@ -24,12 +25,18 @@ const CONCEPTS: ExtractedConcepts = {
   culturalNotes: [],
 };
 
+const PHRASES: ExtractedConcepts = {
+  level: "A1",
+  phrases: [{ phrase: "não soube remar", meaning: "", explanation: "", words: [], type: "standard", register: "neutral", difficulty: 1 }],
+  culturalNotes: [],
+};
+
 const call = (path: string, init: RequestInit = {}) =>
   worker.fetch(new Request(`https://lyric-lang.test${path}`, { headers: KEY, ...init }), env, createExecutionContext());
 const answer = (jobId: string, exercise: number, text: string) =>
   call(`/jobs/${jobId}/answers`, { method: "POST", body: JSON.stringify({ exercise, answer: text }) });
 
-async function lesson(userId = "owner"): Promise<string> {
+async function lesson(userId = "owner", concepts: StoredConcepts = CONCEPTS): Promise<string> {
   const jobId = nanoid();
   const createdAt = new Date();
   const units = EXERCISES.map((exercise, order) => ({ order, exercises: [exercise] }));
@@ -39,7 +46,7 @@ async function lesson(userId = "owner"): Promise<string> {
       id: nanoid(), jobId, title: "A canoa virou", artist: "Traditional", lyrics: "não soube remar",
       sourceLanguage: "Brazilian Portuguese", targetLanguage: "English", createdAt,
     }),
-    db.insert(extractedConcepts).values({ id: nanoid(), jobId, promptVersion: "", data: JSON.stringify(CONCEPTS), createdAt }),
+    db.insert(extractedConcepts).values({ id: nanoid(), jobId, promptVersion: "", data: JSON.stringify(concepts), createdAt }),
     db.insert(learningPlans).values({ id: nanoid(), jobId, promptVersion: "", data: JSON.stringify({ units }), createdAt }),
   ]);
   return jobId;
@@ -160,6 +167,15 @@ describe("listening to a note", () => {
     expect((await call(`/jobs/${jobId}/speech/vocabulary/0`)).status).toBe(200);
     expect((await call(`/jobs/${jobId}/speech/grammar/0`)).status).toBe(200);
     expect(spoken(mock)).toEqual(["frio, fria", "não soube remar"]);
+  });
+
+  it("speaks a phrase", async () => {
+    const jobId = await lesson("owner", PHRASES);
+    const mock = says("não soube remar");
+    expect((await call(`/jobs/${jobId}/speech/phrase/0`)).status).toBe(200);
+    expect(spoken(mock)).toEqual(["não soube remar"]);
+    expect((await call(`/jobs/${jobId}/speech/phrase/1`)).status).toBe(404);
+    expect((await call(`/jobs/${jobId}/speech/vocabulary/0`)).status).toBe(404);
   });
 
   it("pays for a recording once, across lessons", async () => {

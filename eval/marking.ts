@@ -1,10 +1,12 @@
 import { MARK_MODEL } from "../src/pipeline/llm-client";
 import { markAnswer, markWithoutModel } from "../src/pipeline/mark";
 import { ANSWER_CASES } from "./answers";
+import { guardSpending } from "./budget";
 
 async function main(): Promise<void> {
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) throw new Error("Set OPENAI_API_KEY");
+  const spending = guardSpending();
   const model = process.argv[2] ?? MARK_MODEL;
 
   const cases = ANSWER_CASES.flatMap(({ learner, exercise, answers }) =>
@@ -31,6 +33,7 @@ async function main(): Promise<void> {
       `${refused} good answers refused, ${passed} mistakes passed as right; ` +
       `median ${times[times.length >> 1]} ms, slowest ${times.at(-1)} ms; ${sum("inputTokens")} tokens in, ${sum("outputTokens")} out`,
   );
+  console.log(spending());
 }
 
 main().catch((error) => {

@@ -1,4 +1,4 @@
-import type { CefrLevel, ExtractedConcepts, LearningPlan, LyricsMatch, MarkedAnswer, SongInput } from "../../src/types";
+import type { CefrLevel, LearningPlan, LyricsMatch, MarkedAnswer, SongInput, StoredConcepts } from "../../src/types";
 
 export type JobStatus = "pending" | "processing" | "complete" | "failed";
 
@@ -14,7 +14,7 @@ export interface JobSummary {
 }
 
 export type Lesson = { jobId: string; song: SongInput } & (
-  | { status: "complete"; concepts: ExtractedConcepts; plan: LearningPlan; answers: MarkedAnswer[] }
+  | { status: "complete"; concepts: StoredConcepts; plan: LearningPlan; answers: MarkedAnswer[] }
   | { status: "pending" | "processing" | "failed" }
 );
 

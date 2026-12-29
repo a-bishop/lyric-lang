@@ -2,6 +2,13 @@ import type { Exercise } from "../types";
 
 export const wordsIn = (text: string): string[] => text.toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
 
+/** Padded so that containment only matches whole words. */
+export const normalise = (text: string): string => ` ${wordsIn(text).join(" ")} `;
+
+/** Whether text contains part, ignoring punctuation and capital letters. False when part has no words. */
+export const containsWords = (text: string, part: string): boolean =>
+  wordsIn(part).length > 0 && normalise(text).includes(normalise(part));
+
 export const BLANK = /_{2,}/g;
 const OPTION = /(?:^|[\s(])([A-H])[).:]\s/gi;
 

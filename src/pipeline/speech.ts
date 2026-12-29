@@ -1,4 +1,4 @@
-import type { ExtractedConcepts } from "../types";
+import type { StoredConcepts } from "../types";
 import { wordsIn } from "./exercises";
 import type { LlmLog } from "./generate";
 import { SPEECH_MODEL } from "./llm-client";
@@ -16,11 +16,13 @@ const WAV_HEADER_BYTES = 44;
 // Speakers and headphones that are waking up swallow the first moments of sound.
 const SILENCE_BYTES = 0.3 * SAMPLE_RATE * BYTES_PER_SAMPLE;
 
-export type NoteKind = "vocabulary" | "grammar";
+export type NoteKind = "phrase" | "vocabulary" | "grammar";
 
 /** What to say for a note. A grammar pattern such as "weil + verb" cannot be spoken, so its line from the song is. */
-export function spokenText(concepts: ExtractedConcepts, kind: NoteKind, index: number): string | undefined {
-  const text = kind === "grammar" ? concepts.grammarPatterns[index]?.exampleLine : concepts.vocabulary[index]?.term;
+export function spokenText(concepts: StoredConcepts, kind: NoteKind, index: number): string | undefined {
+  if ("phrases" in concepts) return kind === "phrase" ? concepts.phrases[index]?.phrase : undefined;
+
+  const text = kind === "grammar" ? concepts.grammarPatterns[index]?.exampleLine : kind === "vocabulary" ? concepts.vocabulary[index]?.term : undefined;
   // Terms can look like "der Gedanke (plural: die Gedanken)" or "frio / fria".
   return text?.replace(/\s*[(（][^)）]*[)）]/g, "").replace(/\s*[/／\n]\s*/g, ", ").trim() || undefined;
 }
