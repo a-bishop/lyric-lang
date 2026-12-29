@@ -53,3 +53,6 @@ export const checkAnswer = (jobId: string, exercise: number, answer: string): Pr
 
 /** note is a Note's speech value, such as "vocabulary/2". */
 export const speechUrl = (jobId: string, note: string): string => `/jobs/${encodeURIComponent(jobId)}/speech/${note}`;
+
+export const removeLesson = (jobId: string): Promise<unknown> =>
+  request(`/jobs/${encodeURIComponent(jobId)}`, { method: "DELETE" });

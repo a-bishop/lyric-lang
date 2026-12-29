@@ -83,3 +83,6 @@ export function listenLink({ songUrl, title, artist }: Pick<SongInput, "songUrl"
   const query = [title, artist].filter((part) => part !== "Unknown").join(" ");
   return { href: `https://www.youtube.com/results?${new URLSearchParams({ search_query: query })}`, label: "Find it on YouTube" };
 }
+
+/** Where this browser keeps answers that have not been checked. */
+export const answersKey = (jobId: string): string => `answers:${jobId}`;

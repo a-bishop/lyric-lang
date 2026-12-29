@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { LearningUnit, MarkedAnswer } from "../../src/types";
   import { checkAnswer, SignedOutError } from "./api";
-  import { hasOneAnswer, parseChoices } from "./lesson";
+  import { answersKey, hasOneAnswer, parseChoices } from "./lesson";
 
   const VERDICTS = { right: "Right", nearly: "Nearly right", wrong: "Not yet" };
 
@@ -17,7 +17,7 @@
 
   // The parent remounts this for each lesson, so the first values are the only ones.
   // svelte-ignore state_referenced_locally
-  const storageKey = `answers:${jobId}`;
+  const storageKey = answersKey(jobId);
   const saved = JSON.parse(localStorage.getItem(storageKey) ?? "{}") as { answers?: string[]; index?: number };
 
   const exercises = $derived(units.flatMap((unit) => unit.exercises.map((exercise) => ({ ...exercise, unit: unit.title }))));

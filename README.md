@@ -56,6 +56,10 @@ Passkeys belong to the site's domain, so after a domain change everyone needs a 
 - Check job status and get results
 - Returns the song and job status, plus concepts, plan and marked answers once complete
 
+**DELETE /jobs/:id**
+- Removes the song with its lesson and answers. It does not give back one of the day's lessons
+- Returns: `204`
+
 **POST /jobs/:id/answers**
 - Body: `{"exercise":0,"answer":"..."}`; exercises are numbered from 0 across all units
 - Returns the mark: `verdict` (`right`, `nearly` or `wrong`), `correction` and `feedback`. Only the latest answer to each exercise is kept

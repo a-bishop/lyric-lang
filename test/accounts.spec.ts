@@ -118,6 +118,11 @@ describe("accounts", () => {
     expect(statuses.filter((status) => status === 429)).toHaveLength(3);
     expect(send).toHaveBeenCalledTimes(5);
 
+    const [{ jobId }] = (await (await get("/jobs", ana)).json<{ jobs: { jobId: string }[] }>()).jobs;
+    const removed = await worker.fetch(new Request(`${ORIGIN}/jobs/${jobId}`, { method: "DELETE", headers: ana }), env, createExecutionContext());
+    expect(removed.status).toBe(204);
+    expect((await post("/ingest", SONG, ana)).status).toBe(429);
+
     vi.useFakeTimers({ now: Date.now() + 25 * 60 * 60 * 1000, toFake: ["Date"] });
     expect((await post("/ingest", SONG, ana)).status).toBe(202);
   });
