@@ -20,31 +20,57 @@ export interface LyricsMatch {
   lyrics: string;
 }
 
-export interface VocabItem {
-  term: string;
+export interface WordMeaning {
+  word: string;
+  meaning: string;
+}
+
+/** A phrase worth learning, with each of its words explained. */
+export interface PhraseNote {
+  /** Copied from one line of the lyrics. */
+  phrase: string;
+  meaning: string;
+  explanation: string;
+  words: WordMeaning[];
   type: "slang" | "idiom" | "standard" | "colloquial";
   register: "formal" | "neutral" | "informal" | "vulgar" | "archaic";
-  definition: string;
-  exampleLine: string;
   difficulty: 1 | 2 | 3;
 }
 
-export interface GrammarPattern {
-  pattern: string;
-  explanation: string;
-  exampleLine: string;
+export interface LineTranslation {
+  line: string;
+  /** Empty when the line is already in the learner's language. */
+  translation: string;
+  /** Empty for advanced learners. */
+  words: WordMeaning[];
 }
 
-export interface ExtractedConcepts {
+interface AboutSong {
   /** Empty when the title needs no translation. Missing from lessons made before it was added. */
   titleTranslation?: string;
   /** What the song is about. Missing from lessons made before it was added. */
   songSummary?: string;
   level: CefrLevel;
-  vocabulary: VocabItem[];
-  grammarPatterns: GrammarPattern[];
   culturalNotes: string[];
 }
+
+export interface ExtractedConcepts extends AboutSong {
+  phrases: PhraseNote[];
+  /** Added by a later step than the phrases. */
+  lines?: LineTranslation[];
+}
+
+/** Lessons made before notes were about phrases. */
+export interface WordConcepts extends AboutSong {
+  vocabulary: (Omit<PhraseNote, "phrase" | "meaning" | "explanation" | "words"> & {
+    term: string;
+    definition: string;
+    exampleLine: string;
+  })[];
+  grammarPatterns: { pattern: string; explanation: string; exampleLine: string }[];
+}
+
+export type StoredConcepts = ExtractedConcepts | WordConcepts;
 
 export interface Exercise {
   type: "gap-fill" | "translation" | "multiple-choice" | "free-write";

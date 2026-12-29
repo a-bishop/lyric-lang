@@ -5,7 +5,7 @@ import type { CefrLevel, ExtractedConcepts } from "../src/types";
 import type { Env } from "../src/env";
 
 const env = { OPENAI_API_KEY: "k" } as Env;
-const concepts: ExtractedConcepts = { level: "B1", vocabulary: [], grammarPatterns: [], culturalNotes: [] };
+const concepts: ExtractedConcepts = { level: "B1", phrases: [], culturalNotes: [] };
 const song = (learnerLevel?: CefrLevel) => ({
   title: "t",
   artist: "a",

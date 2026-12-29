@@ -3,34 +3,48 @@
  *
  *   OPENAI_API_KEY=... npm run eval              all songs
  *   OPENAI_API_KEY=... npm run eval -- de- pt-   only songs whose id contains one of these
+ *   OPENAI_API_KEY=... npm run eval -- --reuse-notes   write only new exercises, for the latest saved notes
  *
- * Calls the paid API. The total cost is printed at the end.
+ * Calls the paid API, up to the daily limit in budget.ts. The total cost is printed at the end.
  */
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { extractConcepts } from "../src/pipeline/extract";
 import type { LlmLog, RejectedLlmLog } from "../src/pipeline/generate";
 import { generatePlan } from "../src/pipeline/plan";
+import { EXTRACT_MODEL } from "../src/pipeline/llm-client";
+import { PROMPT_VERSIONS } from "../src/pipeline/prompts";
+import { translateLines } from "../src/pipeline/translate";
 import type { Env } from "../src/env";
+import type { ExtractedConcepts } from "../src/types";
+import { costOf, guardSpending } from "./budget";
 import { checkLesson } from "./checks";
 import { judgeLesson } from "./judge";
 import { SONGS, type EvalSong } from "./songs";
 
 const RESULTS_DIR = "eval/results";
 
-/** US dollars per million input and output tokens. */
-const PRICES: Record<string, [input: number, output: number]> = {
-  "gpt-6.2-sol": [2, 10],
-  "gpt-6-luna": [0.1, 0.5],
-};
+const totalCost = (logs: LlmLog[]): number =>
+  logs.reduce(
+    (total, { modelId, inputTokens, outputTokens }) => total + costOf(modelId, { input_tokens: inputTokens, output_tokens: outputTokens }),
+    0,
+  );
 
-const costOf = (logs: LlmLog[]): number =>
-  logs.reduce((total, { modelId, inputTokens, outputTokens }) => {
-    const price = PRICES[modelId];
-    if (!price) throw new Error(`Add a price for ${modelId} to eval/run.ts`);
-    return total + (inputTokens * price[0] + outputTokens * price[1]) / 1e6;
-  }, 0);
+const NOTES_VERSION = `${PROMPT_VERSIONS.extract} ${EXTRACT_MODEL}`;
 
-async function evaluate({ id, song, facts }: EvalSong, apiKey: string) {
+/** The latest saved notes for each song that the current prompt and model wrote. */
+function savedNotes(): Map<string, ExtractedConcepts> {
+  const files = existsSync(RESULTS_DIR) ? readdirSync(RESULTS_DIR).filter((file) => file.endsWith(".json")).sort() : [];
+  const results = files.flatMap((file) => JSON.parse(readFileSync(`${RESULTS_DIR}/${file}`, "utf8")) as Result[]);
+  return new Map(results.filter(({ promptVersions }) => promptVersions[0] === NOTES_VERSION).map(({ id, concepts }) => [id, concepts]));
+}
+
+async function writeNotes(song: EvalSong["song"], env: Env, id: string, onRejected: (log: RejectedLlmLog) => Promise<void>) {
+  const { concepts, log } = await extractConcepts(song, env, id, onRejected);
+  const { lines, logs } = await translateLines(song, concepts, env, id, onRejected);
+  return { concepts: { ...concepts, lines }, logs: [log, ...logs] };
+}
+
+async function evaluate({ id, song, facts }: EvalSong, apiKey: string, saved?: ExtractedConcepts) {
   const env = { OPENAI_API_KEY: apiKey } as Env;
   const rejected: RejectedLlmLog[] = [];
   const onRejected = async (log: RejectedLlmLog) => {
@@ -39,7 +53,7 @@ async function evaluate({ id, song, facts }: EvalSong, apiKey: string) {
   };
   const start = Date.now();
 
-  const { concepts, log: extractLog } = await extractConcepts(song, env, id, onRejected);
+  const { concepts, logs } = saved ? { concepts: saved, logs: [] } : await writeNotes(song, env, id, onRejected);
   const { plan, log: planLog } = await generatePlan(song, concepts, env, id, onRejected);
   const seconds = Math.round((Date.now() - start) / 1000);
   const { verdict, log: judgeLog } = await judgeLesson(song, facts, concepts, plan, apiKey);
@@ -49,12 +63,12 @@ async function evaluate({ id, song, facts }: EvalSong, apiKey: string) {
     id,
     seconds,
     rejected: rejected.map(({ error }) => error),
-    faults: checkLesson(concepts, plan, song.lyrics),
+    faults: checkLesson(plan),
     verdict,
     exercises: plan.units.flatMap((unit) => unit.exercises).length,
-    lessonCost: costOf([extractLog, planLog, ...rejected]),
-    judgeCost: costOf([judgeLog]),
-    promptVersions: [extractLog, planLog, judgeLog].map(({ promptVersion, modelId }) => `${promptVersion} ${modelId}`),
+    lessonCost: totalCost([...logs, planLog, ...rejected]),
+    judgeCost: totalCost([judgeLog]),
+    promptVersions: [NOTES_VERSION, ...[...logs.slice(1, 2), planLog, judgeLog].map(({ promptVersion, modelId }) => `${promptVersion} ${modelId}`)],
     concepts,
     plan,
   };
@@ -108,13 +122,18 @@ async function main() {
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) throw new Error("Set OPENAI_API_KEY");
 
-  const filters = process.argv.slice(2);
+  const reuse = process.argv.includes("--reuse-notes");
+  const filters = process.argv.slice(2).filter((arg) => arg !== "--reuse-notes");
   const songs = SONGS.filter(({ id }) => filters.length === 0 || filters.some((filter) => id.includes(filter)));
   if (songs.length === 0) throw new Error(`No songs match ${filters.join(", ")}`);
 
+  const saved = reuse ? savedNotes() : new Map<string, ExtractedConcepts>();
+  if (reuse) out(`Reusing notes for ${songs.filter(({ id }) => saved.has(id)).length} of ${songs.length} songs`);
+  const spending = guardSpending();
+
   // The pipeline logs every step, which would bury the report.
   console.log = console.warn = console.debug = () => {};
-  const settled = await Promise.allSettled(songs.map((song) => evaluate(song, apiKey)));
+  const settled = await Promise.allSettled(songs.map((song) => evaluate(song, apiKey, saved.get(song.id))));
   const results = settled.flatMap((outcome) => (outcome.status === "fulfilled" ? [outcome.value] : []));
 
   if (results.length > 0) {
@@ -124,6 +143,7 @@ async function main() {
     writeFileSync(file, JSON.stringify(results, null, 2));
     out(`Saved to ${file}`);
   }
+  out(spending());
   settled.forEach((outcome, i) => {
     if (outcome.status === "rejected") out(`FAILED ${songs[i].id}: ${outcome.reason}`);
   });

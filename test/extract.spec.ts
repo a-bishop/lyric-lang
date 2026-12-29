@@ -2,19 +2,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Env } from "../src/env";
 import { extractConcepts } from "../src/pipeline/extract";
 
-const song = { title: "t", artist: "a", sourceLanguage: "Brazilian Portuguese", targetLanguage: "English", lyrics: "Eu tô sem carro" };
-const concepts = (explanation: string, summary = "About having no car.") => ({
+const song = { title: "t", artist: "a", sourceLanguage: "Brazilian Portuguese", targetLanguage: "English", lyrics: "Eu tô sem carro,\nmas tô feliz" };
+const concepts = (explanation: string, summary = "About having no car.", phrase = "eu tô sem carro") => ({
   titleTranslation: "",
   songSummary: summary,
   level: "A1",
-  vocabulary: [],
-  grammarPatterns: [{ pattern: "Eu + tô + sem", explanation, exampleLine: "Eu tô sem carro" }],
+  phrases: [
+    { phrase, meaning: "I have no car", explanation, words: [{ word: "eu", meaning: "I" }], type: "standard", register: "neutral", difficulty: 1 },
+  ],
   culturalNotes: [],
 });
 
 /** Runs an extraction where the model first writes `explanation`, then a clean one. Returns how many requests it took. */
-async function requestsFor(explanation: string, summary?: string): Promise<number> {
-  const replies = [concepts(explanation, summary), concepts("Clean.")];
+async function requestsFor(explanation: string, summary?: string, phrase?: string): Promise<number> {
+  const replies = [concepts(explanation, summary, phrase), concepts("Clean.")];
   const fetchMock = vi.fn(async () =>
     Response.json({
       id: "r", created_at: 1, model: "m", usage: { input_tokens: 1, output_tokens: 1 },
@@ -48,6 +49,15 @@ describe("extractConcepts", () => {
     ["sets a task", "Someone has no car. Exercise 1: say why."],
   ])("asks again when the summary %s", async (_, summary) => {
     expect(await requestsFor("Clean.", summary)).toBe(2);
+  });
+
+  it.each([
+    ["changes the words of the song", "eu estou sem carro"],
+    ["runs over two lines", "sem carro, mas"],
+    ["cuts a word short", "tô sem carr"],
+    ["has no words", "..."],
+  ])("asks again when a phrase %s", async (_, phrase) => {
+    expect(await requestsFor("Clean.", undefined, phrase)).toBe(2);
   });
 
   it("accepts notes that only mention practice", async () => {

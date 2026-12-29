@@ -6,8 +6,7 @@ vi.mock('../src/pipeline/extract', () => ({
 	extractConcepts: vi.fn().mockResolvedValue({
 		concepts: {
 			level: 'B1',
-			vocabulary: [{ term: 'bailar', type: 'standard', register: 'informal', definition: 'to dance', exampleLine: 'Para bailar', difficulty: 1 }],
-			grammarPatterns: [{ pattern: 'para + infinitive', explanation: 'purpose clause', exampleLine: 'Para bailar la bamba' }],
+			phrases: [{ phrase: 'Para bailar la bamba', meaning: 'to dance the bamba', explanation: 'para + infinitive', words: [], type: 'standard', register: 'neutral', difficulty: 1 }],
 			culturalNotes: ['Traditional Mexican folk song'],
 		},
 		log: {
@@ -38,6 +37,13 @@ vi.mock('../src/pipeline/plan', () => ({
 			rawRequest: '{}',
 			rawResponse: '{}',
 		},
+	}),
+}));
+
+vi.mock('../src/pipeline/translate', () => ({
+	translateLines: vi.fn().mockResolvedValue({
+		lines: [{ line: 'hola mundo', translation: 'hello world', words: [] }],
+		logs: [{ promptVersion: 'translate-v1', modelId: 'test', inputTokens: 1, outputTokens: 1, durationMs: 1, rawRequest: '{}', rawResponse: '{}' }],
 	}),
 }));
 
@@ -99,9 +105,26 @@ describe('Queue consumer', () => {
 
 		// Verify LLM logs for both stages
 		const logs = await env.DB.prepare('SELECT * FROM llm_logs WHERE job_id = ? ORDER BY stage').bind(jobId).all();
-		expect(logs.results).toHaveLength(2);
-		expect(logs.results[0].stage).toBe('extract');
-		expect(logs.results[1].stage).toBe('plan');
+		expect(logs.results).toHaveLength(3);
+		expect(logs.results.map(({ stage }) => stage)).toEqual(['extract', 'plan', 'translate']);
+	});
+
+	it('stores the translated lines with the notes', async () => {
+		await seedJob('queue-test-lines');
+		await deliver('queue-test-lines');
+		const data = await env.DB.prepare('SELECT data FROM extracted_concepts WHERE job_id = ?').bind('queue-test-lines').first<string>('data');
+		expect(JSON.parse(data!)).toMatchObject({ phrases: [{ phrase: 'Para bailar la bamba' }], lines: [{ translation: 'hello world' }] });
+	});
+
+	it('writes new notes when the stored ones have the older form', async () => {
+		const jobId = 'queue-test-older-notes';
+		await seedJob(jobId);
+		const older = JSON.stringify({ level: 'A1', vocabulary: [], grammarPatterns: [], culturalNotes: [] });
+		await env.DB.prepare('INSERT INTO extracted_concepts (id, job_id, prompt_version, data, created_at) VALUES (?, ?, ?, ?, 1)').bind(jobId, jobId, 'old', older).run();
+		const result = await deliver(jobId);
+		expect(result.explicitAcks).toContain(`msg-${jobId}`);
+		const { generatePlan } = await import('../src/pipeline/plan');
+		expect(vi.mocked(generatePlan).mock.lastCall![1]).toHaveProperty('phrases');
 	});
 
 	it('sets job status to processing during execution', async () => {
@@ -118,8 +141,7 @@ describe('Queue consumer', () => {
 			return {
 				concepts: {
 					level: 'A1' as const,
-					vocabulary: [],
-					grammarPatterns: [],
+					phrases: [],
 					culturalNotes: [],
 				},
 				log: {
@@ -237,7 +259,7 @@ describe('Queue consumer', () => {
 
 		expect(result.explicitAcks).toContain(`msg-${jobId}`);
 		expect(await count('learning_plans', jobId)).toBe(1);
-		expect(await count('llm_logs', jobId)).toBe(2);
+		expect(await count('llm_logs', jobId)).toBe(3);
 	});
 
 	it('stores rejected LLM output with its reason', async () => {

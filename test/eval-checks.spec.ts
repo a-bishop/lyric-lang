@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { checkExercise, findInventedLines } from "../eval/checks";
-import type { Exercise, ExtractedConcepts } from "../src/types";
+import { checkExercise } from "../eval/checks";
+import type { Exercise } from "../src/types";
 
 const problemCount = (type: Exercise["type"], prompt: string, answer: string) =>
   checkExercise({ type, prompt, answer }).length;
@@ -39,28 +39,5 @@ describe("checkExercise", () => {
     ["the answer in the prompt", "Grün, grün, ___ sind alle meine Kleider", "grün"],
   ])("rejects a gap-fill with %s", (_name, prompt, answer) => {
     expect(problemCount("gap-fill", prompt, answer)).toBe(1);
-  });
-});
-
-describe("findInventedLines", () => {
-  const lyrics = "Grün, grün, grün sind alle meine Kleider,\ngrün, grün, grün ist alles, was ich hab.";
-  const quoting = (exampleLine: string): ExtractedConcepts => ({
-    level: "A1",
-    vocabulary: [],
-    grammarPatterns: [{ pattern: "p", explanation: "e", exampleLine }],
-    culturalNotes: [],
-  });
-
-  it.each([
-    "grün ist alles was ich hab",
-    "alle meine Kleider / grün, grün, grün ist alles",
-    "Grün … sind alle meine Kleider",
-    "alles, was ich hab — everything I have",
-  ])("accepts the quote %j", (line) => {
-    expect(findInventedLines(quoting(line), lyrics)).toEqual([]);
-  });
-
-  it.each(["Rot sind alle meine Kleider", "alle meine Kleid", "Mein Kleid — alle meine Kleider"])("finds the invented quote %j", (line) => {
-    expect(findInventedLines(quoting(line), lyrics)).toEqual([line]);
   });
 });

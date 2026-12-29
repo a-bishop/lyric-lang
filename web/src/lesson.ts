@@ -1,5 +1,5 @@
-import { wordsIn } from "../../src/pipeline/exercises";
-import type { Exercise, ExtractedConcepts, SongInput } from "../../src/types";
+import { containsWords, normalise, wordsIn } from "../../src/pipeline/exercises";
+import type { Exercise, SongInput, StoredConcepts, WordMeaning } from "../../src/types";
 
 /** Matches names and codes, because lessons made through the API can use either. */
 export function languageCode(language: string): "es" | "de" | "pt" | undefined {
@@ -11,45 +11,85 @@ export function languageCode(language: string): "es" | "de" | "pt" | undefined {
 
 export interface Note {
   heading: string;
+  /** Empty in lessons made before notes were about phrases. */
+  meaning: string;
   body: string;
   label: string;
-  exampleLine: string;
+  words: WordMeaning[];
+  /** The part of the song it explains. */
+  quote: string;
   /** Which recording belongs to this note. */
   speech: string;
 }
 
-export function notesFrom({ vocabulary, grammarPatterns }: ExtractedConcepts): Note[] {
+const labelFor = (...words: string[]): string => words.filter((word) => word !== "standard" && word !== "neutral").join(", ");
+
+export function notesFrom(concepts: StoredConcepts): Note[] {
+  if ("phrases" in concepts) {
+    return concepts.phrases.map(({ phrase, meaning, explanation, words, type, register }, i) => ({
+      heading: phrase,
+      meaning,
+      body: explanation,
+      label: labelFor(type, register),
+      words,
+      quote: phrase,
+      speech: `phrase/${i}`,
+    }));
+  }
   return [
-    ...vocabulary.map(({ term, definition, type, register, exampleLine }, i) => ({
+    ...concepts.vocabulary.map(({ term, definition, type, register, exampleLine }, i) => ({
       heading: term,
+      meaning: "",
       body: definition,
-      label: [type, register].filter((word) => word !== "standard" && word !== "neutral").join(", "),
-      exampleLine,
+      label: labelFor(type, register),
+      words: [],
+      quote: exampleLine,
       speech: `vocabulary/${i}`,
     })),
-    ...grammarPatterns.map(({ pattern, explanation, exampleLine }, i) => ({
+    ...concepts.grammarPatterns.map(({ pattern, explanation, exampleLine }, i) => ({
       heading: pattern,
+      meaning: "",
       body: explanation,
       label: "grammar",
-      exampleLine,
+      words: [],
+      quote: exampleLine,
       speech: `grammar/${i}`,
     })),
   ];
 }
 
-/** Padded so that containment only matches whole words. */
-const normalise = (text: string): string => ` ${wordsIn(text).join(" ")} `;
-
-/** Notes whose example is on this line. An example can be part of a line, or several lines split by "/" or a line break. */
+/** Notes whose quote is on this line. A quote can be part of a line, or several lines split by "/" or a line break. */
 export function notesForLine(line: string, notes: Note[]): Note[] {
-  const target = normalise(line);
-  if (!target.trim()) return [];
-  return notes.filter(({ exampleLine }) =>
-    exampleLine
-      .split(/[\n/]/)
-      .map(normalise)
-      .some((part) => part.trim() !== "" && (target.includes(part) || (wordsIn(line).length > 1 && part.includes(target)))),
+  return notes.filter(({ quote }) =>
+    quote.split(/[\n/]/).some((part) => containsWords(line, part) || (wordsIn(line).length > 1 && containsWords(part, line))),
   );
+}
+
+export interface LineHelp {
+  text: string;
+  notes: Note[];
+  translation: string;
+  /** One of the notes covers the whole line, so its meaning is the translation. */
+  noteTranslates: boolean;
+  /** Words of the line that its notes leave unexplained. */
+  words: WordMeaning[];
+}
+
+/** Everything the lesson says about each line of the lyrics. */
+export function explainLines(lyrics: string, concepts?: StoredConcepts): LineHelp[] {
+  const notes = concepts ? notesFrom(concepts) : [];
+  const translations = new Map((concepts && "lines" in concepts ? concepts.lines : undefined)?.map((line) => [line.line, line]));
+  return lyrics.split("\n").map((text) => {
+    const lineNotes = notesForLine(text, notes);
+    const { translation = "", words = [] } = translations.get(text.trim()) ?? {};
+    return {
+      text,
+      notes: lineNotes,
+      translation,
+      noteTranslates: lineNotes.some(({ quote, meaning }) => meaning !== "" && containsWords(quote, text)),
+      words: words.filter(({ word }) => !lineNotes.some(({ words, quote }) => words.length > 0 && containsWords(quote, word))),
+    };
+  });
 }
 
 export interface Choices {
@@ -76,7 +116,7 @@ export const hasOneAnswer = ({ singleAnswer, type }: Exercise): boolean =>
   type === "multiple-choice" || (singleAnswer ?? type === "gap-fill");
 
 /** The title's translation, if it says anything the title doesn't. */
-export function translatedTitle(title: string, { titleTranslation = "" }: ExtractedConcepts): string | undefined {
+export function translatedTitle(title: string, { titleTranslation = "" }: StoredConcepts): string | undefined {
   return normalise(titleTranslation).trim() && normalise(titleTranslation) !== normalise(title) ? titleTranslation : undefined;
 }
 

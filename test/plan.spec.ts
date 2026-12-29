@@ -45,10 +45,9 @@ describe("generatePlan", () => {
   const terms = ["uno", "dos", "tres", "cuatro", "cinco", "seis"];
   const concepts: ExtractedConcepts = {
     level: "A1",
-    vocabulary: terms.map((term) => ({
-      term, type: "standard", register: "neutral", definition: "d", exampleLine: "e", difficulty: 1,
+    phrases: terms.map((phrase) => ({
+      phrase, meaning: "m", explanation: "e", words: [], type: "standard", register: "neutral", difficulty: 1,
     })),
-    grammarPatterns: [],
     culturalNotes: [],
   };
 

@@ -56,6 +56,7 @@ Passkeys belong to the site's domain, so after a domain change everyone needs a 
 - Check job status and get results
 - Returns the song and job status, plus concepts, plan and marked answers once complete
 - The concepts include `titleTranslation` (empty if the title needs none) and `songSummary`; lessons made before these were added lack both
+- `concepts.phrases` holds the notes, each with its words explained, and `concepts.lines` the translation of every line. Older lessons have `vocabulary` and `grammarPatterns` instead
 
 **DELETE /jobs/:id**
 - Removes the song with its lesson and answers. It does not give back one of the day's lessons
@@ -66,8 +67,8 @@ Passkeys belong to the site's domain, so after a domain change everyone needs a 
 - Returns the mark: `verdict` (`right`, `nearly` or `wrong`), `correction` and `feedback`. Only the latest answer to each exercise is kept
 - Multiple choice, and answers identical to the sample, are marked without a model
 
-**GET /jobs/:id/speech/vocabulary/:index** and **/speech/grammar/:index**
-- Returns a WAV recording of the term, or of the grammar pattern's line from the song
+**GET /jobs/:id/speech/phrase/:index**
+- Returns a WAV recording of the phrase. Older lessons use `/speech/vocabulary/:index` for a term and `/speech/grammar/:index` for a grammar pattern's line from the song
 - Each text is recorded once, stored in D1 and shared by all lessons
 
 **GET /lyrics?q=...**
@@ -90,7 +91,7 @@ Passkeys belong to the site's domain, so after a domain change everyone needs a 
 
 - **Runtime:** Cloudflare Workers
 - **Database:** D1 (SQLite)
-- **LLM:** OpenAI (gpt-6.2-sol for extraction, gpt-6-luna for planning and marking, gpt-audio-1.5 for recordings)
+- **LLM:** OpenAI (gpt-6.2-sol for extraction, gpt-6-luna for translation, planning and marking, gpt-audio-1.5 for recordings)
 - **Framework:** Hono + Drizzle ORM + AI SDK
 - **Front end:** Svelte + Vite
 - **Login:** Better Auth with passkeys
@@ -122,12 +123,15 @@ npm run dev:web   # the front end with live reload; sends API calls to port 8787
 
 ### Evaluating lessons
 
-`npm run eval` generates a lesson for each of nine traditional songs (Spanish at C1, German and Brazilian Portuguese at A1) and scores it. It calls the paid API: about 20 cents for all nine. It never runs in CI.
+`npm run eval` generates a lesson for each of nine traditional songs (Spanish at C1, German and Brazilian Portuguese at A1) and scores it. It calls the paid API: about 30 cents for all nine. It never runs in CI.
 
 ```bash
 OPENAI_API_KEY=... npm run eval                # all songs
 OPENAI_API_KEY=... npm run eval -- de- pt-     # only ids containing "de-" or "pt-"
+OPENAI_API_KEY=... npm run eval -- --reuse-notes  # new exercises for the latest saved notes
 ```
+
+Test scripts can spend at most $1 a day (UTC). `eval/budget.ts` records the cost of every OpenAI request in `eval/results/spending.jsonl` and refuses more once the limit could be passed. Requests that were cut off count at an estimated cost. Use two or three songs while working on a prompt, and `--reuse-notes` when only the exercises change. The limit does not cover lessons made through the app or `npm run dev`.
 
 - `eval/songs.ts` holds the songs and the published facts a lesson must not contradict. Every text and fact has a source.
 - `eval/checks.ts` finds mechanical faults, such as a multiple-choice question without options.

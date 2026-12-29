@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { hasOneAnswer, listenLink, notesForLine, parseChoices, translatedTitle, type Note } from "../web/src/lesson";
+import { explainLines, hasOneAnswer, listenLink, notesForLine, parseChoices, translatedTitle, type Note } from "../web/src/lesson";
 
-const note = (exampleLine: string): Note => ({ heading: "", body: "", label: "", exampleLine, speech: "" });
+const note = (quote: string): Note => ({ heading: "", meaning: "", body: "", label: "", words: [], quote, speech: "" });
 
 describe("notesForLine", () => {
   it.each([
@@ -22,9 +22,40 @@ describe("notesForLine", () => {
   });
 });
 
+describe("explainLines", () => {
+  const word = (text: string) => ({ word: text, meaning: `${text}!` });
+  const phrases = [
+    { phrase: "Não soube remar", meaning: "", explanation: "", words: [word("não")], type: "standard" as const, register: "neutral" as const, difficulty: 1 as const },
+  ];
+  const line = (text: string, words: string[]) => ({ line: text, translation: `(${text})`, words: words.map(word) });
+
+  it("explains every word of a line once, in its phrase or on its own", () => {
+    const lines = [line("Maria não soube remar", ["Maria", "não", "soube", "remar"]), line("um sorriso", ["um", "sorriso"])];
+    const lyrics = "Maria não soube remar\n\n um sorriso\nMaria não soube remar";
+    const result = explainLines(lyrics, { level: "A1", culturalNotes: [], phrases, lines });
+    expect(result.map(({ notes, words, translation }) => [notes.length, words.map(({ word }) => word), translation])).toEqual([
+      [1, ["Maria"], "(Maria não soube remar)"],
+      [0, [], ""],
+      [0, ["um", "sorriso"], "(um sorriso)"],
+      [1, ["Maria"], "(Maria não soube remar)"],
+    ]);
+  });
+
+  it("knows when a phrase is the whole line, so the page does not translate it twice", () => {
+    const concepts = { level: "A1" as const, culturalNotes: [], phrases: [{ ...phrases[0], meaning: "couldn't row" }], lines: [] };
+    expect(explainLines("Não soube remar!\nMaria não soube remar", concepts).map(({ noteTranslates }) => noteTranslates)).toEqual([true, false]);
+  });
+
+  it("still finds the notes of older lessons", () => {
+    const grammarPatterns = [{ pattern: "não + verb", explanation: "", exampleLine: "não soube remar" }];
+    const [first] = explainLines("não soube remar", { level: "A1", culturalNotes: [], vocabulary: [], grammarPatterns });
+    expect(first).toMatchObject({ translation: "", notes: [{ heading: "não + verb", speech: "grammar/0" }] });
+  });
+});
+
 describe("translatedTitle", () => {
   const translate = (title: string, titleTranslation?: string) =>
-    translatedTitle(title, { titleTranslation, level: "A1", vocabulary: [], grammarPatterns: [], culturalNotes: [] });
+    translatedTitle(title, { titleTranslation, level: "A1", phrases: [], culturalNotes: [] });
 
   it("shows a translation", () => {
     expect(translate("Peixe Vivo", "Live Fish")).toBe("Live Fish");
