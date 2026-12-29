@@ -41,7 +41,10 @@
   let songUrl = $state<string>();
   let searching = $state(false);
   let searchError = $state("");
+  /** The song form is open, rather than the search. */
   let typing = $state(false);
+  /** The form holds a song from the results, not the person's own text. */
+  let chosen = $state(false);
   let error = $state("");
   let busy = $state(false);
 
@@ -92,6 +95,8 @@
       else searchError = (cause as Error).message;
     }
     searching = false;
+    // The person may have moved on while the search ran.
+    if (matches?.length === 1 && !typing && location.hash === "#new") choose(matches[0]);
   }
 
   function searchFor({ title, artist }: { title: string; artist: string }) {
@@ -100,16 +105,24 @@
     return search();
   }
 
+  /** Adds a step to the browser's history, so that swiping back returns to the search. */
+  function openForm() {
+    typing = true;
+    history.pushState({ songForm: true }, "");
+    scrollTo(0, 0);
+  }
+
   function choose(match: LyricsMatch) {
     ({ title, artist, lyrics } = match);
     picked = false;
-    typing = true;
+    chosen = true;
+    openForm();
   }
 
-  function searchAgain() {
-    typing = false;
-    matches = undefined;
-    songUrl = undefined;
+  function pasteOwn() {
+    if (chosen) title = artist = lyrics = "";
+    chosen = false;
+    openForm();
   }
 
   async function submit(event: SubmitEvent) {
@@ -137,8 +150,14 @@
   }
 </script>
 
+<svelte:window onpopstate={({ state }) => (typing = state?.songForm === true)} />
+
 <main class="page tinted" data-language={languageCode(language)}>
-  <a class="back" href="#songs">Songs</a>
+  {#if typing}
+    <button class="back" onclick={() => history.back()}>{matches && matches.length > 1 ? "Back to the results" : "Back to search"}</button>
+  {:else}
+    <a class="back" href="#songs">Songs</a>
+  {/if}
   <h1>New lesson</h1>
   {#if !typing}
     <p class="empty">Choose a song in the language you're learning. You'll get its translation, notes and exercises in about a minute.</p>
@@ -154,7 +173,7 @@
       {#if matches?.length === 0}
         <p class="status">No lyrics found. Try just the song name, or paste the lyrics yourself.</p>
       {:else if matches}
-        <h2 class="results">Which one is it?</h2>
+        <h2 class="results">{matches.length === 1 ? "Is it this one?" : "Which one is it?"}</h2>
         <ul class="picks">
           {#each matches as match, i (i)}
             <li>
@@ -168,7 +187,7 @@
         </ul>
       {/if}
     </div>
-    <button class="secondary own" onclick={() => (typing = true)}>Paste the lyrics myself</button>
+    <button class="secondary own" onclick={pasteOwn}>Paste the lyrics myself</button>
     {#if !matches && !searching}
       <h2 class="results">Or start with one of these</h2>
       <ul class="picks">
@@ -183,7 +202,7 @@
       </ul>
     {/if}
   {:else}
-    <button class="secondary own" onclick={searchAgain}>Search for a song</button>
+    {#if chosen}<p class="empty">Check that this is the right song. If it isn't, go back.</p>{/if}
     <form onsubmit={submit}>
       <label>Song <input bind:value={title} maxlength="300" required /></label>
       <label>Artist <input bind:value={artist} maxlength="300" /></label>
