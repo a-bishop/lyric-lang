@@ -1,6 +1,7 @@
 <script lang="ts">
   import { getLesson, SignedOutError, type Lesson } from "./api";
-  import { languageCode, notesForLine, notesFrom } from "./lesson";
+  import Listen from "./Listen.svelte";
+  import { languageCode, listenLink, notesForLine, notesFrom } from "./lesson";
   import Practice from "./Practice.svelte";
 
   const POLL_MS = 3000;
@@ -13,6 +14,7 @@
   let openLine = $state<number>();
 
   const code = $derived(lesson && languageCode(lesson.song.sourceLanguage));
+  const listen = $derived(lesson && listenLink(lesson.song));
   const notes = $derived(lesson?.status === "complete" ? notesFrom(lesson.concepts) : []);
   const lines = $derived(
     lesson?.song.lyrics.split("\n").map((text) => ({ text, notes: notesForLine(text, notes) })) ?? [],
@@ -51,9 +53,13 @@
 
 {#snippet noteCard(note: ReturnType<typeof notesFrom>[number])}
   <div class="note">
-    <h3 lang={code}>{note.heading}</h3>
+    <div class="heading">
+      <h3 lang={code}>{note.heading}</h3>
+      <Listen {jobId} note={note.speech} name={note.heading} />
+    </div>
     {#if note.label}<p class="label">{note.label}</p>{/if}
     <p>{note.body}</p>
+    {#if note.speech.startsWith("grammar") && tab === "Notes"}<p class="quote" lang={code}>{note.exampleLine}</p>{/if}
   </div>
 {/snippet}
 
@@ -64,6 +70,7 @@
     <header>
       <h1 lang={code}>{lesson.song.title}</h1>
       <p>{lesson.song.artist}</p>
+      {#if listen}<p><a href={listen.href} target="_blank" rel="noreferrer">{listen.label}</a></p>{/if}
     </header>
 
     {#if lesson.status === "failed"}
@@ -100,7 +107,7 @@
         {/if}
       </div>
     {:else if lesson.status === "complete"}
-      <Practice {jobId} units={lesson.plan.units} lang={code} />
+      <Practice {jobId} units={lesson.plan.units} lang={code} marks={lesson.answers} {onSignedOut} />
     {/if}
   {:else if !error}
     <p class="status">Loading…</p>

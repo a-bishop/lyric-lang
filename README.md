@@ -22,7 +22,15 @@ There is no open sign-up. A new passkey needs an invite link, which works once:
 1. Open the site, choose "Set up the owner account" and enter the API key.
 2. On the Account page, make a link for another of your devices (valid for an hour) or for someone else (valid for a week). Only the owner can invite others.
 
-People see only their own lessons. The owner can make 50 a day and everyone else 5, because the owner pays for all of them. Passkeys belong to the site's domain, so after a domain change everyone needs a new link.
+People see only their own lessons. The owner pays for everything, so each person has limits for any 24 hours:
+
+| | Owner | Everyone else |
+|---|---|---|
+| Lessons | 50 | 5 |
+| Answers checked by a model | 500 | 100 |
+| New recordings | 300 | 60 |
+
+Passkeys belong to the site's domain, so after a domain change everyone needs a new link.
 
 ### Endpoints
 
@@ -41,18 +49,33 @@ People see only their own lessons. The owner can make 50 a day and everyone else
 ```
 - `lyrics`, `sourceLanguage` and `targetLanguage` are required; lyrics are limited to 20,000 characters
 - `learnerLevel` is optional: your CEFR level in the source language (`A1` to `C2`). Without it, lessons are pitched at the level of the song
+- `songUrl` is optional: a YouTube or Spotify link to the song
 - Returns: `202` with `{ "jobId": "...", "status": "pending" }`; the job runs in the background via a Cloudflare Queue
 
 **GET /jobs/:id**
 - Check job status and get results
-- Returns the song and job status, plus concepts and plan once complete
+- Returns the song and job status, plus concepts, plan and marked answers once complete
+
+**POST /jobs/:id/answers**
+- Body: `{"exercise":0,"answer":"..."}`; exercises are numbered from 0 across all units
+- Returns the mark: `verdict` (`right`, `nearly` or `wrong`), `correction` and `feedback`. Only the latest answer to each exercise is kept
+- Multiple choice, and answers identical to the sample, are marked without a model
+
+**GET /jobs/:id/speech/vocabulary/:index** and **/speech/grammar/:index**
+- Returns a WAV recording of the term, or of the grammar pattern's line from the song
+- Each text is recorded once, stored in D1 and shared by all lessons
+
+**GET /lyrics?q=...**
+- Finds lyrics from a song and artist, or from a YouTube or Spotify link
+- Returns `{ "matches": [{ "title", "artist", "lyrics" }], "songUrl" }`
+- Lyrics come from [LRCLIB](https://lrclib.net), a free database that its users write
 
 **POST /invites**
 - Body: `{"for":"me"}` or `{"for":"friend","name":"Ana"}`
 - Returns: `201` with `{ "token": "...", "expiresAt": "..." }`; the link is `<site>/#invite/<token>`
 
 **GET /jobs**
-- Lists the 100 newest jobs with their song title, artist, language and level
+- Lists the 100 newest jobs with their song title, artist, language, level and score
 
 ### Health
 
@@ -62,7 +85,7 @@ People see only their own lessons. The owner can make 50 a day and everyone else
 
 - **Runtime:** Cloudflare Workers
 - **Database:** D1 (SQLite)
-- **LLM:** OpenAI (gpt-6.2-sol for extraction, gpt-6-luna for planning)
+- **LLM:** OpenAI (gpt-6.2-sol for extraction, gpt-6-luna for planning and marking, gpt-audio-1.5 for recordings)
 - **Framework:** Hono + Drizzle ORM + AI SDK
 - **Front end:** Svelte + Vite
 - **Login:** Better Auth with passkeys
@@ -84,7 +107,7 @@ npx wrangler secret put API_KEY
 
 ### Front end
 
-`web/` is a Svelte app, designed for phones first. The same Worker serves it, and `npm run deploy` builds it. Exercise answers are kept in that browser's storage.
+`web/` is a Svelte app, designed for phones first. The same Worker serves it, and `npm run deploy` builds it. Unchecked answers are kept in that browser's storage; checked ones are saved with the lesson.
 
 ```bash
 npm run build     # wrangler needs web/dist to exist
@@ -106,6 +129,8 @@ OPENAI_API_KEY=... npm run eval -- de- pt-     # only ids containing "de-" or "p
 - `eval/judge.ts` asks a model for language mistakes, contradicted facts and how well the lesson fits the learner.
 
 Scores for one song vary between runs, so compare totals, and run the eval more than once before trusting a small difference. The judge is the same model that writes the explanations, so it can miss mistakes it would make itself. Full results are saved in `eval/results/`, which git ignores.
+
+`npm run eval:marking` checks the marking of exercise answers against the labelled answers in `eval/answers.ts`. It costs about a cent. Add a model id to compare another model: `npm run eval:marking -- gpt-6.2-sol`.
 
 ### Deployment
 

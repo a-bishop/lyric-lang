@@ -11,6 +11,7 @@
 		"test": "vitest",
 		"typecheck": "tsc --noEmit && tsc --noEmit -p test/tsconfig.json && tsc --noEmit -p eval/tsconfig.json && svelte-check --tsconfig web/tsconfig.json",
 		"eval": "tsx eval/run.ts",
+		"eval:marking": "tsx eval/marking.ts",
 		"cf-typegen": "wrangler types"
 	},
 	"devDependencies": {

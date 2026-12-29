@@ -8,8 +8,16 @@ export interface SongInput {
   targetLanguage: string;
   lyrics: string;
   genre?: string;
+  /** Where to hear the song. */
+  songUrl?: string;
   /** How well the learner knows sourceLanguage. Without it, lessons are pitched at the song's own level. */
   learnerLevel?: CefrLevel;
+}
+
+export interface LyricsMatch {
+  title: string;
+  artist: string;
+  lyrics: string;
 }
 
 export interface VocabItem {
@@ -39,6 +47,21 @@ export interface Exercise {
   prompt: string;
   answer: string;
   hint?: string;
+  /** No other answer is right. Missing from lessons made before it was added. */
+  singleAnswer?: boolean;
+}
+
+export interface Mark {
+  verdict: "right" | "nearly" | "wrong";
+  /** The learner's answer with its mistakes fixed; empty when it is right. */
+  correction: string;
+  feedback: string;
+}
+
+/** The latest marked answer to an exercise, numbered from 0 across the whole lesson. */
+export interface MarkedAnswer extends Mark {
+  exercise: number;
+  answer: string;
 }
 
 export interface ReviewSchedule {

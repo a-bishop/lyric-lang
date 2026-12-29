@@ -17,8 +17,8 @@
   }
   load();
 
-  const describe = ({ status, learnerLevel }: JobSummary) =>
-    status === "complete" ? (learnerLevel ?? "") : status === "failed" ? "Didn't work" : "Being written";
+  const describe = ({ status, learnerLevel, score }: JobSummary) =>
+    status === "complete" ? (score ? `${score.right} of ${score.total} right` : (learnerLevel ?? "")) : status === "failed" ? "Didn't work" : "Being written";
 </script>
 
 <main class="page with-bar">

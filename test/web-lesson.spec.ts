@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { notesForLine, parseChoices, type Note } from "../web/src/lesson";
+import { hasOneAnswer, listenLink, notesForLine, parseChoices, type Note } from "../web/src/lesson";
 
-const note = (exampleLine: string): Note => ({ heading: "", body: "", label: "", exampleLine });
+const note = (exampleLine: string): Note => ({ heading: "", body: "", label: "", exampleLine, speech: "" });
 
 describe("notesForLine", () => {
   it.each([
@@ -36,5 +36,27 @@ describe("parseChoices", () => {
 
   it("leaves a prompt without ordered options alone", () => {
     expect(parseChoices("Translate “Vitamin C: the song”.")).toBeUndefined();
+  });
+});
+
+describe("hasOneAnswer", () => {
+  const exercise = { prompt: "", answer: "" };
+  it("follows the lesson, and falls back to the exercise type for older lessons", () => {
+    expect(hasOneAnswer({ ...exercise, type: "translation", singleAnswer: true })).toBe(true);
+    expect(hasOneAnswer({ ...exercise, type: "gap-fill", singleAnswer: false })).toBe(false);
+    expect(hasOneAnswer({ ...exercise, type: "gap-fill" })).toBe(true);
+    expect(hasOneAnswer({ ...exercise, type: "translation" })).toBe(false);
+  });
+});
+
+describe("listenLink", () => {
+  it("prefers the link the lesson was made from", () => {
+    const songUrl = "https://open.spotify.com/track/1";
+    expect(listenLink({ songUrl, title: "A", artist: "B" }).href).toBe(songUrl);
+  });
+
+  it("searches without a missing artist", () => {
+    const { searchParams } = new URL(listenLink({ title: "Você & eu", artist: "Unknown" }).href);
+    expect(searchParams.get("search_query")).toBe("Você & eu");
   });
 });

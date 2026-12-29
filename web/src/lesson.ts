@@ -1,5 +1,5 @@
 import { wordsIn } from "../../src/pipeline/exercises";
-import type { ExtractedConcepts } from "../../src/types";
+import type { Exercise, ExtractedConcepts, SongInput } from "../../src/types";
 
 export const LANGUAGES = ["Spanish", "German", "Brazilian Portuguese"];
 
@@ -16,21 +16,25 @@ export interface Note {
   body: string;
   label: string;
   exampleLine: string;
+  /** Which recording belongs to this note. */
+  speech: string;
 }
 
 export function notesFrom({ vocabulary, grammarPatterns }: ExtractedConcepts): Note[] {
   return [
-    ...vocabulary.map(({ term, definition, type, register, exampleLine }) => ({
+    ...vocabulary.map(({ term, definition, type, register, exampleLine }, i) => ({
       heading: term,
       body: definition,
       label: [type, register].filter((word) => word !== "standard" && word !== "neutral").join(", "),
       exampleLine,
+      speech: `vocabulary/${i}`,
     })),
-    ...grammarPatterns.map(({ pattern, explanation, exampleLine }) => ({
+    ...grammarPatterns.map(({ pattern, explanation, exampleLine }, i) => ({
       heading: pattern,
       body: explanation,
       label: "grammar",
       exampleLine,
+      speech: `grammar/${i}`,
     })),
   ];
 }
@@ -67,4 +71,15 @@ export function parseChoices(prompt: string): Choices | undefined {
       text: prompt.slice(mark.index + mark[0].length, marks[i + 1]?.index).trim(),
     })),
   };
+}
+
+/** Lessons made before exercises said so themselves go by the type of exercise. */
+export const hasOneAnswer = ({ singleAnswer, type }: Exercise): boolean =>
+  type === "multiple-choice" || (singleAnswer ?? type === "gap-fill");
+
+/** The link the lesson was made from, or else a search for the song. */
+export function listenLink({ songUrl, title, artist }: Pick<SongInput, "songUrl" | "title" | "artist">): { href: string; label: string } {
+  if (songUrl) return { href: songUrl, label: `Listen on ${songUrl.includes("spotify") ? "Spotify" : "YouTube"}` };
+  const query = [title, artist].filter((part) => part !== "Unknown").join(" ");
+  return { href: `https://www.youtube.com/results?${new URLSearchParams({ search_query: query })}`, label: "Find it on YouTube" };
 }
