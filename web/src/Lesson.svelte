@@ -1,20 +1,19 @@
 <script lang="ts">
   import { getLesson, removeLesson, SignedOutError, type Lesson } from "./api";
-  import { EXAMPLE_ID } from "./example";
-  import Listen from "./Listen.svelte";
-  import { answersKey, explainLines, languageCode, listenLink, notesFrom, translatedTitle, type Note } from "./lesson";
+  import { findExample } from "./examples";
+  import { answersKey, explainLines, languageCode, listenLink, notesFrom, translatedTitle } from "./lesson";
+  import Lyrics from "./Lyrics.svelte";
+  import NoteCard from "./NoteCard.svelte";
   import Practice from "./Practice.svelte";
-  import Words from "./Words.svelte";
 
   const POLL_MS = 3000;
   const TABS = ["Lyrics", "Notes", "Practice"] as const;
 
   let { jobId, home = "songs", onSignedOut }: { jobId: string; home?: string; onSignedOut: () => void } = $props();
-  const isExample = $derived(jobId === EXAMPLE_ID);
+  const isExample = $derived(findExample(jobId) !== undefined);
   let lesson = $state<Lesson>();
   let error = $state("");
   let tab = $state<(typeof TABS)[number]>("Lyrics");
-  let openLine = $state<number>();
   let showTranslation = $state(false);
   let removing = $state(false);
   let removeError = $state("");
@@ -72,20 +71,6 @@
   }
 </script>
 
-{#snippet noteCard(note: Note)}
-  <div class="note">
-    <div class="heading">
-      <h3 lang={code} dir="auto">{note.heading}</h3>
-      <Listen {jobId} note={note.speech} name={note.heading} />
-    </div>
-    {#if note.meaning}<p class="meaning">{note.meaning}</p>{/if}
-    {#if note.label}<p class="label">{note.label}</p>{/if}
-    <p>{note.body}</p>
-    {#if note.speech.startsWith("grammar") && tab === "Notes"}<p class="quote" lang={code} dir="auto">{note.quote}</p>{/if}
-    <Words words={note.words} lang={code} />
-  </div>
-{/snippet}
-
 <main class="page tinted with-bar" data-language={code}>
   <a class="back" href="#{home}">{isExample ? "Back" : "Songs"}</a>
   {#if error}<p class="error" role="alert">{error}</p>{/if}
@@ -122,44 +107,20 @@
           </button>
         </div>
       {/if}
-      <div class="lyrics" lang={code} dir="auto">
-        {#each lines as line, i (i)}
-          {#if line.notes.length > 0 || line.translation}
-            <button class={["line", { noted: line.notes.length > 0 }]} aria-expanded={openLine === i} onclick={() => (openLine = openLine === i ? undefined : i)}>
-              <span>{line.text}</span>
-            </button>
-            {#if showTranslation && line.translation}<p class="line-translation" lang="en">{line.translation}</p>{/if}
-            {#if openLine === i}
-              <div class="notes" lang="en">
-                {#if (line.translation && !showTranslation && !line.noteTranslates) || (line.notes.length === 0 && line.words.length > 0)}
-                  <div class="note">
-                    {#if line.translation && !showTranslation}<p class="meaning">{line.translation}</p>{/if}
-                    {#if line.notes.length === 0}<Words words={line.words} lang={code} />{/if}
-                  </div>
-                {/if}
-                {#each line.notes as note, n (n)}{@render noteCard(note)}{/each}
-                {#if line.notes.length > 0 && line.words.length > 0}
-                  <div class="note">
-                    <h3>Other words in this line</h3>
-                    <Words words={line.words} lang={code} />
-                  </div>
-                {/if}
-              </div>
-            {/if}
-          {:else}
-            <p class="line">{line.text}</p>
-          {/if}
-        {/each}
-      </div>
+      <Lyrics {jobId} {lines} lang={code} {showTranslation} />
       {#if removeError}<p class="error" role="alert">{removeError}</p>{/if}
       {#if isExample}
-        <a class="primary remove" href={home === "songs" ? "#new" : `#${home}`}>{home === "songs" ? "Make your own lesson" : "Join to make your own"}</a>
+        {#if home}
+          <a class="primary remove" href={home === "songs" ? "#new" : `#${home}`}>{home === "songs" ? "Make your own lesson" : "Join to make your own"}</a>
+        {:else}
+          <p class="aside">You need an invite link to make lessons from your own songs.</p>
+        {/if}
       {:else}
         <button class="secondary remove" onclick={remove} disabled={removing}>{removing ? "Removing…" : "Remove this song"}</button>
       {/if}
     {:else if lesson.status === "complete" && tab === "Notes"}
       <div class="notes">
-        {#each notes as note, n (n)}{@render noteCard(note)}{/each}
+        {#each notes as note, n (n)}<NoteCard {jobId} {note} lang={code} showQuote={note.speech.startsWith("grammar")} />{/each}
         {#if lesson.concepts.culturalNotes.length > 0}
           <div class="note">
             <h3>About the song</h3>

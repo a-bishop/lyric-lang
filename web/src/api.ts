@@ -1,6 +1,6 @@
 import type { CefrLevel, LearningPlan, LyricsMatch, MarkedAnswer, SongInput, StoredConcepts } from "../../src/types";
 
-import { EXAMPLE_ID, markExample } from "./example";
+import { exampleSpeechUrl, findExample, loadExample, markExample } from "./examples";
 
 export type JobStatus = "pending" | "processing" | "complete" | "failed";
 
@@ -42,10 +42,10 @@ export const createInvite = (invite: InviteRequest, apiKey?: string): Promise<{ 
 
 export const listLessons = async (): Promise<JobSummary[]> => (await request<{ jobs: JobSummary[] }>("/jobs")).jobs;
 
-const exampleLesson = async () => structuredClone((await import("./example.json")).default) as Lesson & { status: "complete" };
-
-export const getLesson = (jobId: string): Promise<Lesson> =>
-  jobId === EXAMPLE_ID ? exampleLesson() : request(`/jobs/${encodeURIComponent(jobId)}`);
+export function getLesson(jobId: string): Promise<Lesson> {
+  const example = findExample(jobId);
+  return example ? loadExample(example) : request(`/jobs/${encodeURIComponent(jobId)}`);
+}
 
 export const createLesson = (song: SongInput): Promise<{ jobId: string }> =>
   request("/ingest", { method: "POST", body: JSON.stringify(song) });
@@ -54,8 +54,9 @@ export const findLyrics = (query: string): Promise<{ songUrl?: string; matches: 
   request(`/lyrics?${new URLSearchParams({ q: query })}`);
 
 export async function checkAnswer(jobId: string, exercise: number, answer: string): Promise<MarkedAnswer> {
-  if (jobId === EXAMPLE_ID) {
-    const { plan } = await exampleLesson();
+  const example = findExample(jobId);
+  if (example) {
+    const { plan } = await loadExample(example);
     return { exercise, answer, ...markExample(plan.units.flatMap((unit) => unit.exercises)[exercise], answer) };
   }
   return request(`/jobs/${encodeURIComponent(jobId)}/answers`, { method: "POST", body: JSON.stringify({ exercise, answer }) });
@@ -63,7 +64,7 @@ export async function checkAnswer(jobId: string, exercise: number, answer: strin
 
 /** note is a Note's speech value, such as "phrase/2". */
 export const speechUrl = (jobId: string, note: string): string =>
-  jobId === EXAMPLE_ID ? `/example/${note.replace("/", "-")}.wav` : `/jobs/${encodeURIComponent(jobId)}/speech/${note}`;
+  findExample(jobId) ? exampleSpeechUrl(jobId, note) : `/jobs/${encodeURIComponent(jobId)}/speech/${note}`;
 
 export const removeLesson = (jobId: string): Promise<unknown> =>
   request(`/jobs/${encodeURIComponent(jobId)}`, { method: "DELETE" });

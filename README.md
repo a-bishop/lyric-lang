@@ -19,7 +19,7 @@ Every route except `/health` and `/auth/*` needs one of these:
 
 There is no open sign-up. A new passkey needs an invite link, which works once:
 
-1. Open the site, choose "Set up the owner account" and enter the API key.
+1. Open the site with `#setup` at the end of its address and enter the API key.
 2. On the Account page, make a link for another of your devices (valid for an hour) or for someone else (valid for a week). Only the owner can invite others.
 
 People see only their own lessons. The owner pays for everything, so each person has limits for any 24 hours:
@@ -83,10 +83,10 @@ Passkeys belong to the site's domain, so after a domain change everyone needs a 
 **GET /jobs**
 - Lists the 100 newest jobs with their song title, artist, language, level and score
 
-### Example lesson
+### Example lessons
 
-**GET /example/phrase-:index.wav**
-- Recordings for the example lesson, open to everyone. The lesson is in `web/src/example.json` and is part of the front end, so it needs no account and calls no model
+**GET /example/:language-phrase-:index.wav**
+- Recordings for the example lessons (`es`, `de` and `pt`), open to everyone. The lessons are in `web/src/examples/` and are part of the front end, so they need no account and call no model
 
 ### Health
 

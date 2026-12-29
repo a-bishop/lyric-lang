@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { EXAMPLE_ID } from "./example";
+  import ExampleLinks from "./ExampleLinks.svelte";
 
   let { home }: { home: string } = $props();
 </script>
@@ -23,5 +23,5 @@
     </li>
   </ol>
   <p class="aside">Lessons are written by AI, so a note can be wrong now and then.</p>
-  <div class="actions"><a class="primary" href="#lesson/{EXAMPLE_ID}">Try an example</a></div>
+  <div class="actions"><ExampleLinks /></div>
 </main>
