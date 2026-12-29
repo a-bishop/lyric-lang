@@ -7,7 +7,7 @@ function planTeaching(...items: string[]): LearningPlan {
   const unit = {
     title: "Unit",
     focusType: "vocabulary" as const,
-    exercises: [{ type: "translation" as const, prompt: "Translate", answer: "ok", hint: "" }],
+    exercises: [{ type: "translation" as const, prompt: "Translate", answer: "ok", hint: "", singleAnswer: false }],
     reviewSchedule: { initialReviewDays: 1, intervals: [3] },
   };
   return {
@@ -55,7 +55,7 @@ describe("generatePlan", () => {
   it("rejects plans that ignore most of the song or cannot be answered, and accepts a good one", async () => {
     vi.useFakeTimers();
     const unanswerable = planTeaching("uno, dos, tres");
-    unanswerable.units[0].exercises = [{ type: "multiple-choice", prompt: "What does uno mean?", answer: "one", hint: "" }];
+    unanswerable.units[0].exercises = [{ type: "multiple-choice", prompt: "What does uno mean?", answer: "one", hint: "", singleAnswer: false }];
     const replies = [planTeaching("uno = one"), unanswerable, planTeaching("uno, dos, tres = one, two, three")];
     const fetchMock = vi.fn(async (_url: string, _init: RequestInit) =>
       Response.json({

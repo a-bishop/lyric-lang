@@ -95,3 +95,16 @@ summary { padding: 0.625rem 0; font-weight: 600; cursor: pointer; }
 .link { display: grid; gap: 1rem; margin-top: 2rem; }
 .link + form { margin-top: 2.5rem; }
 .link svg { width: min(100%, 18rem); justify-self: center; fill: var(--ink); }
+
+.heading { display: flex; justify-content: space-between; align-items: start; gap: 0.75rem; }
+.heading h3 { min-width: 0; padding-top: 0.5rem; }
+.listen { flex: none; min-width: 5.75rem; min-height: 2.75rem; padding: 0.25rem 0.75rem; font-weight: 600; background: none; border: 2px solid var(--ink); border-radius: 1.5rem; }
+.note .quote { padding-left: 0.875rem; border-left: 4px solid var(--tint); font-weight: 500; }
+.options .chip { gap: 0.75rem; }
+.score { font-size: 2.5rem; font-weight: 800; line-height: 1; letter-spacing: -0.02em; }
+.picks { display: grid; gap: 0.625rem; }
+.picks button { display: grid; gap: 0.125rem; width: 100%; padding: 0.875rem 1rem; text-align: left; background: var(--paper); border: 0; }
+.picks span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+.picks .first-line { font-style: italic; }
+.results { margin: 2rem 0 0.75rem; }
+.own { width: 100%; margin-top: 1.25rem; }

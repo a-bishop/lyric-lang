@@ -5,13 +5,17 @@ export const wordsIn = (text: string): string[] => text.toLowerCase().match(/[\p
 export const BLANK = /_{2,}/g;
 const OPTION = /(?:^|[\s(])([A-H])[).:]\s/gi;
 
+/** The option an answer such as "B", "(b) water" or "B. water" picks. */
+export const chosenLetter = (answer: string): string | undefined =>
+  answer.trim().match(/^\(?([A-H])(?![\p{L}])/iu)?.[1].toUpperCase();
+
 /** Reasons the learner could not answer this exercise as written. */
 export function findUnanswerable({ type, prompt, answer }: Exercise): string[] {
   if (type === "multiple-choice") {
     const letters = new Set([...prompt.matchAll(OPTION)].map((match) => match[1].toUpperCase()));
     if (letters.size < 3) return [`multiple choice lists ${letters.size} lettered options`];
 
-    const chosen = answer.trim().match(/^\(?([A-H])(?![\p{L}])/iu)?.[1].toUpperCase();
+    const chosen = chosenLetter(answer);
     return chosen && letters.has(chosen) ? [] : [`answer "${answer}" is not one of the options`];
   }
 

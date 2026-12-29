@@ -1,5 +1,5 @@
 import { CEFR_LEVELS } from "../types";
-import { sqliteTable, text, integer } from "drizzle-orm/sqlite-core";
+import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 export * from "./auth-schema";
 
@@ -42,6 +42,7 @@ export const songInputs = sqliteTable("song_inputs", {
   targetLanguage: text("target_language").notNull(),
   lyrics: text("lyrics").notNull(),
   genre: text("genre"),
+  songUrl: text("song_url"),
   learnerLevel: text("learner_level", { enum: CEFR_LEVELS }),
   createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
 });
@@ -65,6 +66,44 @@ export const learningPlans = sqliteTable("learning_plans", {
   data: text("data").notNull(),
   createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
 });
+
+/** The latest marked answer to each exercise. */
+export const markedAnswers = sqliteTable(
+  "marked_answers",
+  {
+    jobId: text("job_id")
+      .notNull()
+      .references(() => jobs.id),
+    /** Position in the lesson, counted from 0 across all units. */
+    exercise: integer("exercise").notNull(),
+    answer: text("answer").notNull(),
+    verdict: text("verdict", { enum: ["right", "nearly", "wrong"] }).notNull(),
+    correction: text("correction").notNull(),
+    feedback: text("feedback").notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.jobId, table.exercise] })],
+);
+
+/** Recordings, shared by every lesson that needs the same text spoken. */
+export const speechClips = sqliteTable("speech_clips", {
+  id: text("id").primaryKey(),
+  /** Base64, 24 kHz 16-bit mono. */
+  pcm: text("pcm").notNull(),
+  createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+});
+
+/** One row for each paid request a person made, to enforce daily limits. */
+export const paidRequests = sqliteTable(
+  "paid_requests",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id").notNull(),
+    kind: text("kind", { enum: ["mark", "speech"] }).notNull(),
+    createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+  },
+  (table) => [index("paid_requests_user_idx").on(table.userId, table.kind, table.createdAt)],
+);
 
 export const llmLogs = sqliteTable("llm_logs", {
   id: text("id").primaryKey(),

@@ -12,6 +12,7 @@ const ExerciseSchema = z.object({
   prompt: z.string(),
   answer: z.string(),
   hint: z.string(),
+  singleAnswer: z.boolean(),
 });
 
 const ReviewScheduleSchema = z.object({
@@ -133,7 +134,7 @@ Create a learning plan with 3-5 units. Each unit MUST have these exact fields:
 - title: string
 - focusType: "vocabulary" | "grammar" | "culture" | "pronunciation"
 - items: array of strings
-- exercises: array with {type, prompt, answer, hint}
+- exercises: array with {type, prompt, answer, hint, singleAnswer}
 - reviewSchedule: {initialReviewDays: number, intervals: array of numbers}`;
 
   const { output: plan, log } = await generateValidated({

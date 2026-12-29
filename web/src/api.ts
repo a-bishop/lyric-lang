@@ -1,4 +1,4 @@
-import type { CefrLevel, ExtractedConcepts, LearningPlan, SongInput } from "../../src/types";
+import type { CefrLevel, ExtractedConcepts, LearningPlan, LyricsMatch, MarkedAnswer, SongInput } from "../../src/types";
 
 export type JobStatus = "pending" | "processing" | "complete" | "failed";
 
@@ -9,10 +9,12 @@ export interface JobSummary {
   artist: string;
   sourceLanguage: string;
   learnerLevel: CefrLevel | null;
+  /** Null until an answer has been checked. */
+  score: { right: number; total: number } | null;
 }
 
 export type Lesson = { jobId: string; song: SongInput } & (
-  | { status: "complete"; concepts: ExtractedConcepts; plan: LearningPlan }
+  | { status: "complete"; concepts: ExtractedConcepts; plan: LearningPlan; answers: MarkedAnswer[] }
   | { status: "pending" | "processing" | "failed" }
 );
 
@@ -42,3 +44,12 @@ export const getLesson = (jobId: string): Promise<Lesson> => request(`/jobs/${en
 
 export const createLesson = (song: SongInput): Promise<{ jobId: string }> =>
   request("/ingest", { method: "POST", body: JSON.stringify(song) });
+
+export const findLyrics = (query: string): Promise<{ songUrl?: string; matches: LyricsMatch[] }> =>
+  request(`/lyrics?${new URLSearchParams({ q: query })}`);
+
+export const checkAnswer = (jobId: string, exercise: number, answer: string): Promise<MarkedAnswer> =>
+  request(`/jobs/${encodeURIComponent(jobId)}/answers`, { method: "POST", body: JSON.stringify({ exercise, answer }) });
+
+/** note is a Note's speech value, such as "vocabulary/2". */
+export const speechUrl = (jobId: string, note: string): string => `/jobs/${encodeURIComponent(jobId)}/speech/${note}`;

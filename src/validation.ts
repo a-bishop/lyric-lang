@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isSongUrl } from "./lyrics";
 import { CEFR_LEVELS } from "./types";
 
 export const MAX_LYRICS_LENGTH = 20_000;
@@ -24,6 +25,9 @@ export const SongInputSchema = z.object(
     targetLanguage: requiredText("targetLanguage", 50),
     lyrics: requiredText("lyrics", MAX_LYRICS_LENGTH),
     genre: optionalText("genre", 100).transform((v) => v ?? undefined),
+    songUrl: optionalText("songUrl", 500)
+      .transform((v) => v || undefined)
+      .refine((v) => v === undefined || isSongUrl(v), { error: "songUrl must be a YouTube or Spotify link" }),
     learnerLevel: z
       .enum(CEFR_LEVELS, { error: `learnerLevel must be one of ${CEFR_LEVELS.join(", ")}` })
       .nullish()

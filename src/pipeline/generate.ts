@@ -37,11 +37,12 @@ interface GenerateOptions<T> {
   /** Returns the problems found in the output; empty means it is usable. */
   validate: (output: T) => string[];
   logger: Logger;
+  timeoutMs?: number;
   onRejected?: OnRejected;
 }
 
 export async function generateValidated<T>(opts: GenerateOptions<T>): Promise<{ output: T; log: LlmLog }> {
-  const { model, schema, system, prompt, promptVersion, validate, logger, onRejected } = opts;
+  const { model, schema, system, prompt, promptVersion, validate, logger, timeoutMs = REQUEST_TIMEOUT_MS, onRejected } = opts;
   const llm = createLlmClient(opts.apiKey);
   const rawRequest = JSON.stringify({ model, system, prompt });
 
@@ -79,7 +80,7 @@ export async function generateValidated<T>(opts: GenerateOptions<T>): Promise<{ 
           system,
           prompt,
           maxOutputTokens: MAX_OUTPUT_TOKENS,
-          abortSignal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+          abortSignal: AbortSignal.timeout(timeoutMs),
           // withRetry owns retries; the SDK's own would multiply with them.
           maxRetries: 0,
         });

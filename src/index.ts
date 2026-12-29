@@ -1,16 +1,30 @@
 import { Hono, type Context } from "hono";
 import { drizzle } from "drizzle-orm/d1";
-import { and, count, desc, eq, gt } from "drizzle-orm";
+import { and, count, desc, eq, gt, sql } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { z } from "zod";
 import { createAuth } from "./auth";
-import { extractedConcepts, jobs, learningPlans, llmLogs, OWNER_ID, songInputs, user } from "./db/schema";
+import {
+  extractedConcepts,
+  jobs,
+  learningPlans,
+  llmLogs,
+  markedAnswers,
+  OWNER_ID,
+  paidRequests,
+  songInputs,
+  speechClips,
+  user,
+} from "./db/schema";
 import { createInvite, DEVICE_LINK_MS, FRIEND_LINK_MS } from "./invites";
 import { extractConcepts } from "./pipeline/extract";
+import { markAnswer, markWithoutModel } from "./pipeline/mark";
 import { generatePlan } from "./pipeline/plan";
+import { audioResponse, clipId, recordSpeech, spokenText, toWav, type NoteKind } from "./pipeline/speech";
 import type { LlmLog } from "./pipeline/generate";
-import type { ExtractedConcepts, SongInput, JobMessage } from "./types";
+import type { ExtractedConcepts, JobMessage, LearningPlan, Mark, SongInput } from "./types";
 import type { Env } from "./env";
+import { findLyrics, SearchError } from "./lyrics";
 import { createLogger, type Logger } from "./logger";
 import { SongInputSchema } from "./validation";
 
@@ -53,9 +67,12 @@ app.post("/invites", async (c) => {
 });
 
 const MAX_LISTED_JOBS = 100;
+const MAX_ANSWER_LENGTH = 2000;
+const MAX_QUERY_LENGTH = 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Every lesson is paid for by the owner. */
 const DAILY_LESSONS = { owner: 50, friend: 5 };
+const DAILY_REQUESTS = { mark: { owner: 500, friend: 100 }, speech: { owner: 300, friend: 60 } };
 
 app.post("/ingest", async (c) => {
   const userId = await getUserId(c);
@@ -90,6 +107,7 @@ app.post("/ingest", async (c) => {
       targetLanguage: input.targetLanguage,
       lyrics: input.lyrics,
       genre: input.genre ?? null,
+      songUrl: input.songUrl ?? null,
       learnerLevel: input.learnerLevel ?? null,
       createdAt: now,
     }),
@@ -112,11 +130,26 @@ app.post("/ingest", async (c) => {
   return c.json({ jobId, status: "pending" }, 202);
 });
 
+app.get("/lyrics", async (c) => {
+  if (!(await getUserId(c))) return c.json({ error: "Unauthorized" }, 401);
+
+  const query = c.req.query("q")?.trim();
+  if (!query || query.length > MAX_QUERY_LENGTH) return c.json({ error: "Type a song and artist, or paste a link." }, 400);
+  try {
+    return c.json(await findLyrics(query));
+  } catch (error) {
+    if (error instanceof SearchError) return c.json({ error: error.message }, 400);
+    createLogger().error("Lyrics search failed", { error: String(error) });
+    return c.json({ error: "Couldn't search for lyrics. Try again, or paste them." }, 502);
+  }
+});
+
 app.get("/jobs", async (c) => {
   const userId = await getUserId(c);
   if (!userId) return c.json({ error: "Unauthorized" }, 401);
 
-  const rows = await drizzle(c.env.DB)
+  const db = drizzle(c.env.DB);
+  const rows = await db
     .select({
       jobId: jobs.id,
       status: jobs.status,
@@ -131,7 +164,22 @@ app.get("/jobs", async (c) => {
     .where(eq(jobs.userId, userId))
     .orderBy(desc(jobs.createdAt))
     .limit(MAX_LISTED_JOBS);
-  return c.json({ jobs: rows });
+
+  const scores = await db
+    .select({
+      jobId: markedAnswers.jobId,
+      right: sql<number>`sum(${markedAnswers.verdict} = 'right')`,
+      total: sql<number>`(
+        select count(*) from json_each(${learningPlans.data}, '$.units') as unit, json_each(unit.value, '$.exercises')
+      )`,
+    })
+    .from(markedAnswers)
+    .innerJoin(jobs, eq(jobs.id, markedAnswers.jobId))
+    .innerJoin(learningPlans, eq(learningPlans.jobId, markedAnswers.jobId))
+    .where(eq(jobs.userId, userId))
+    .groupBy(markedAnswers.jobId);
+  const scoreOf = new Map(scores.map(({ jobId, right, total }) => [jobId, { right, total }]));
+  return c.json({ jobs: rows.map((row) => ({ ...row, score: scoreOf.get(row.jobId) ?? null })) });
 });
 
 app.get("/jobs/:id", async (c) => {
@@ -144,8 +192,8 @@ app.get("/jobs/:id", async (c) => {
   const [job] = await db.select().from(jobs).where(and(eq(jobs.id, jobId), eq(jobs.userId, userId)));
   if (!job) return c.json({ error: "Not found" }, 404);
 
-  const { title, artist, sourceLanguage, targetLanguage, lyrics, learnerLevel } = await loadSong(db, jobId);
-  const song = { title, artist, sourceLanguage, targetLanguage, lyrics, learnerLevel };
+  const { title, artist, sourceLanguage, targetLanguage, lyrics, learnerLevel, songUrl } = await loadSong(db, jobId);
+  const song = { title, artist, sourceLanguage, targetLanguage, lyrics, learnerLevel, songUrl };
 
   if (job.status !== "complete") {
     return c.json({
@@ -157,26 +205,135 @@ app.get("/jobs/:id", async (c) => {
     });
   }
 
-  const [plan] = await db
-    .select()
-    .from(learningPlans)
-    .where(eq(learningPlans.jobId, jobId))
-    .orderBy(desc(learningPlans.createdAt))
-    .limit(1);
-  const [concepts] = await db
-    .select()
-    .from(extractedConcepts)
-    .where(eq(extractedConcepts.jobId, jobId))
-    .orderBy(desc(extractedConcepts.createdAt))
-    .limit(1);
+  const [plan, concepts, answers] = await Promise.all([
+    latestPlan(db, jobId),
+    latestConcepts(db, jobId),
+    db.select().from(markedAnswers).where(eq(markedAnswers.jobId, jobId)),
+  ]);
 
   return c.json({
     jobId,
     song,
     status: job.status,
-    concepts: JSON.parse(concepts.data),
-    plan: JSON.parse(plan.data),
+    concepts,
+    plan,
+    answers: answers.map(({ exercise, answer, verdict, correction, feedback }) => ({
+      exercise,
+      answer,
+      verdict,
+      correction,
+      feedback,
+    })),
   });
+});
+
+/** Counts a paid request against today's limit. False when the limit is used up. */
+async function allowPaidRequest(db: Db, userId: string, kind: keyof typeof DAILY_REQUESTS): Promise<boolean> {
+  const id = nanoid();
+  const now = new Date();
+  // Inserted before counting, so requests sent together cannot all slip under the limit.
+  const [, [{ today }]] = await db.batch([
+    db.insert(paidRequests).values({ id, userId, kind, createdAt: now }),
+    db
+      .select({ today: count() })
+      .from(paidRequests)
+      .where(
+        and(
+          eq(paidRequests.userId, userId),
+          eq(paidRequests.kind, kind),
+          gt(paidRequests.createdAt, new Date(now.getTime() - DAY_MS)),
+        ),
+      ),
+  ]);
+  if (today <= DAILY_REQUESTS[kind][userId === OWNER_ID ? "owner" : "friend"]) return true;
+  await db.delete(paidRequests).where(eq(paidRequests.id, id));
+  return false;
+}
+
+async function ownsJob(db: Db, jobId: string, userId: string): Promise<boolean> {
+  const rows = await db.select({ id: jobs.id }).from(jobs).where(and(eq(jobs.id, jobId), eq(jobs.userId, userId)));
+  return rows.length > 0;
+}
+
+const AnswerSchema = z.object({
+  exercise: z.number().int().min(0),
+  answer: z.string().trim().min(1).max(MAX_ANSWER_LENGTH),
+});
+
+app.post("/jobs/:id/answers", async (c) => {
+  const userId = await getUserId(c);
+  if (!userId) return c.json({ error: "Unauthorized" }, 401);
+
+  const parsed = AnswerSchema.safeParse(await c.req.json().catch(() => undefined));
+  if (!parsed.success) return c.json({ error: `Write an answer of up to ${MAX_ANSWER_LENGTH} characters.` }, 400);
+  const { exercise: position, answer } = parsed.data;
+
+  const db = drizzle(c.env.DB);
+  const jobId = c.req.param("id");
+  if (!(await ownsJob(db, jobId, userId))) return c.json({ error: "Not found" }, 404);
+  const plan = await latestPlan(db, jobId);
+  const exercise = plan?.units.flatMap((unit) => unit.exercises)[position];
+  if (!exercise) return c.json({ error: "Not found" }, 404);
+
+  let mark = markWithoutModel(exercise, answer);
+  if (!mark) {
+    if (!(await allowPaidRequest(db, userId, "mark"))) {
+      return c.json({ error: "You've checked as many answers as you can today. Try again tomorrow." }, 429);
+    }
+    try {
+      const result = await markAnswer(exercise, answer, await loadSong(db, jobId), c.env.OPENAI_API_KEY, {
+        onRejected: async (rejected) => {
+          await insertLlmLog(db, jobId, "mark", rejected);
+        },
+      });
+      await insertLlmLog(db, jobId, "mark", result.log);
+      mark = result.mark;
+    } catch (error) {
+      createLogger(jobId).error("Could not mark an answer", { error: String(error) });
+      return c.json({ error: "Couldn't check your answer. Try again." }, 502);
+    }
+  }
+
+  const row = { answer, ...mark, updatedAt: new Date() } satisfies Mark & Record<string, unknown>;
+  await db
+    .insert(markedAnswers)
+    .values({ jobId, exercise: position, ...row })
+    .onConflictDoUpdate({ target: [markedAnswers.jobId, markedAnswers.exercise], set: row });
+  return c.json({ exercise: position, answer, ...mark });
+});
+
+app.get("/jobs/:id/speech/:kind{vocabulary|grammar}/:index{[0-9]+}", async (c) => {
+  const userId = await getUserId(c);
+  if (!userId) return c.json({ error: "Unauthorized" }, 401);
+
+  const db = drizzle(c.env.DB);
+  const jobId = c.req.param("id");
+  if (!(await ownsJob(db, jobId, userId))) return c.json({ error: "Not found" }, 404);
+  const concepts = await latestConcepts(db, jobId);
+  // Only text from the lesson is spoken, so this cannot be used to record anything else.
+  const text = concepts && spokenText(concepts, c.req.param("kind") as NoteKind, Number(c.req.param("index")));
+  if (!text) return c.json({ error: "Not found" }, 404);
+
+  const { sourceLanguage } = await loadSong(db, jobId);
+  const id = await clipId(text, sourceLanguage);
+  const range = c.req.header("Range");
+  const [stored] = await db.select().from(speechClips).where(eq(speechClips.id, id));
+  if (stored) return audioResponse(toWav(stored.pcm), range);
+
+  if (!(await allowPaidRequest(db, userId, "speech"))) {
+    return c.json({ error: "You've made as many recordings as you can today. Try again tomorrow." }, 429);
+  }
+  try {
+    const { pcm, log } = await recordSpeech(text, sourceLanguage, c.env.OPENAI_API_KEY);
+    await db.batch([
+      db.insert(speechClips).values({ id, pcm, createdAt: new Date() }).onConflictDoNothing(),
+      insertLlmLog(db, jobId, "speech", log),
+    ]);
+    return audioResponse(toWav(pcm), range);
+  } catch (error) {
+    createLogger(jobId).error("Could not record speech", { error: String(error) });
+    return c.json({ error: "Couldn't record this. Try again." }, 502);
+  }
 });
 
 app.get("/health", (c) => c.json({ status: "ok" }));
@@ -187,25 +344,45 @@ const RETRY_DELAY_SECONDS = 60;
 
 type Db = ReturnType<typeof drizzle>;
 
-function insertLlmLog(db: Db, jobId: string, stage: "extract" | "plan", log: LlmLog & { error?: string }) {
+function insertLlmLog(db: Db, jobId: string, stage: "extract" | "plan" | "mark" | "speech", log: LlmLog & { error?: string }) {
   return db.insert(llmLogs).values({ id: nanoid(), jobId, stage, ...log, createdAt: new Date() });
 }
 
 async function loadSong(db: Db, jobId: string): Promise<SongInput> {
   const [row] = await db.select().from(songInputs).where(eq(songInputs.jobId, jobId));
   if (!row) throw new Error("Song input not found");
-  return { ...row, genre: row.genre ?? undefined, learnerLevel: row.learnerLevel ?? undefined };
+  return {
+    ...row,
+    genre: row.genre ?? undefined,
+    songUrl: row.songUrl ?? undefined,
+    learnerLevel: row.learnerLevel ?? undefined,
+  };
 }
 
-/** Reuses concepts stored by an earlier delivery, so a retry after a planning failure does not extract again. */
-async function getOrExtractConcepts(db: Db, song: SongInput, env: Env, jobId: string): Promise<ExtractedConcepts> {
-  const [stored] = await db
+async function latestConcepts(db: Db, jobId: string): Promise<ExtractedConcepts | undefined> {
+  const [row] = await db
     .select()
     .from(extractedConcepts)
     .where(eq(extractedConcepts.jobId, jobId))
     .orderBy(desc(extractedConcepts.createdAt))
     .limit(1);
-  if (stored) return JSON.parse(stored.data) as ExtractedConcepts;
+  return row && (JSON.parse(row.data) as ExtractedConcepts);
+}
+
+async function latestPlan(db: Db, jobId: string): Promise<LearningPlan | undefined> {
+  const [row] = await db
+    .select()
+    .from(learningPlans)
+    .where(eq(learningPlans.jobId, jobId))
+    .orderBy(desc(learningPlans.createdAt))
+    .limit(1);
+  return row && (JSON.parse(row.data) as LearningPlan);
+}
+
+/** Reuses concepts stored by an earlier delivery, so a retry after a planning failure does not extract again. */
+async function getOrExtractConcepts(db: Db, song: SongInput, env: Env, jobId: string): Promise<ExtractedConcepts> {
+  const stored = await latestConcepts(db, jobId);
+  if (stored) return stored;
 
   const { concepts, log } = await extractConcepts(song, env, jobId, async (rejected) => {
     await insertLlmLog(db, jobId, "extract", rejected);
