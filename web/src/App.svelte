@@ -1,6 +1,8 @@
 <script lang="ts">
   import { currentPerson, type Person } from "./auth-client";
   import Account from "./Account.svelte";
+  import { EXAMPLE_ID } from "./example";
+  import HowItWorks from "./HowItWorks.svelte";
   import Join from "./Join.svelte";
   import Lesson from "./Lesson.svelte";
   import LessonList from "./LessonList.svelte";
@@ -23,6 +25,10 @@
   }
   load();
 
+  /** Kept so that someone who looks around before joining can get back to their invite. */
+  let invite = $state(location.hash.startsWith("#invite/") ? location.hash.slice(1) : undefined);
+  const home = $derived(!person && invite ? invite : "songs");
+
   const onSignedOut = () => (person = undefined);
 
   async function onJoined() {
@@ -32,6 +38,7 @@
 
   function onhashchange() {
     route = location.hash.slice(1);
+    if (route.startsWith("invite/")) invite = route;
     scrollTo(0, 0);
   }
 </script>
@@ -45,6 +52,10 @@
   </main>
 {:else if loaded && route.startsWith("invite/")}
   <Join invite={route.slice("invite/".length)} {person} {onJoined} />
+{:else if loaded && route === "help"}
+  <HowItWorks {home} />
+{:else if loaded && route === `lesson/${EXAMPLE_ID}`}
+  <Lesson jobId={EXAMPLE_ID} {home} {onSignedOut} />
 {:else if loaded && !person}
   <SignIn onSignedIn={load} />
 {:else if person}

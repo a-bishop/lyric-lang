@@ -4,6 +4,24 @@
   import { detectLanguage, LANGUAGES } from "./language";
   import { languageCode } from "./lesson";
 
+  /** For people who can't think of a song. LRCLIB has the lyrics of each. */
+  const SUGGESTIONS = [
+    { title: "La Llorona", artist: "Chavela Vargas", language: "Spanish" },
+    { title: "Clandestino", artist: "Manu Chao", language: "Spanish" },
+    { title: "Mas Que Nada", artist: "Jorge Ben", language: "Brazilian Portuguese" },
+    { title: "Asa Branca", artist: "Luiz Gonzaga", language: "Brazilian Portuguese" },
+    { title: "99 Luftballons", artist: "Nena", language: "German" },
+    { title: "Dickes B", artist: "Seeed", language: "German" },
+  ];
+  const LEVELS: Record<CefrLevel, string> = {
+    A1: "I'm new, or know a few words",
+    A2: "I can manage simple, everyday phrases",
+    B1: "I can have a basic conversation",
+    B2: "I'm comfortable in most conversations",
+    C1: "I'm fluent, and want the finer points",
+    C2: "I'm close to a native speaker",
+  };
+
   let { onSignedOut }: { onSignedOut: () => void } = $props();
   const rememberedLevel = (name: string) => (localStorage.getItem(`level:${name}`) as CefrLevel | null) ?? undefined;
 
@@ -63,8 +81,7 @@
     return () => (stale = true);
   });
 
-  async function search(event: SubmitEvent) {
-    event.preventDefault();
+  async function search() {
     searching = true;
     searchError = "";
     matches = undefined;
@@ -75,6 +92,12 @@
       else searchError = (cause as Error).message;
     }
     searching = false;
+  }
+
+  function searchFor({ title, artist }: { title: string; artist: string }) {
+    query = `${title} ${artist}`;
+    scrollTo(0, 0);
+    return search();
   }
 
   function choose(match: LyricsMatch) {
@@ -118,7 +141,8 @@
   <a class="back" href="#songs">Songs</a>
   <h1>New lesson</h1>
   {#if !typing}
-    <form onsubmit={search}>
+    <p class="empty">Choose a song in the language you're learning. You'll get its translation, notes and exercises in about a minute.</p>
+    <form onsubmit={(event) => { event.preventDefault(); search(); }}>
       <label>
         Song and artist, or a YouTube or Spotify link
         <input bind:value={query} maxlength="1000" required enterkeyhint="search" autocorrect="off" />
@@ -145,6 +169,19 @@
       {/if}
     </div>
     <button class="secondary own" onclick={() => (typing = true)}>Paste the lyrics myself</button>
+    {#if !matches && !searching}
+      <h2 class="results">Or start with one of these</h2>
+      <ul class="picks">
+        {#each SUGGESTIONS as song (song.title)}
+          <li>
+            <button onclick={() => searchFor(song)}>
+              <strong>{song.title}</strong>
+              <span>{song.artist}, in {song.language}</span>
+            </button>
+          </li>
+        {/each}
+      </ul>
+    {/if}
   {:else}
     <button class="secondary own" onclick={searchAgain}>Search for a song</button>
     <form onsubmit={submit}>
@@ -176,13 +213,12 @@
         </div>
       </fieldset>
       <fieldset>
-        <legend>Your level</legend>
+        <legend>How well do you know {language || "the language"}?</legend>
         <div class="choices levels">
           {#each CEFR_LEVELS as option (option)}
-            <label class="chip"><input type="radio" name="level" value={option} bind:group={level} required />{option}</label>
+            <label class="chip"><input type="radio" name="level" value={option} bind:group={level} required /><strong>{option}</strong>{LEVELS[option]}</label>
           {/each}
         </div>
-        <p class="help">A1 is a beginner, C2 is close to a native speaker.</p>
       </fieldset>
       {#if error}<p class="error" role="alert">{error}</p>{/if}
       <button class="primary" disabled={busy}>{busy ? "Sending…" : "Make the lesson"}</button>

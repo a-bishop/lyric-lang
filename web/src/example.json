@@ -1,0 +1,431 @@
+{
+ "jobId": "example",
+ "status": "complete",
+ "song": {
+  "title": "Peixe Vivo",
+  "artist": "Traditional",
+  "sourceLanguage": "Brazilian Portuguese",
+  "targetLanguage": "English",
+  "learnerLevel": "A1",
+  "lyrics": "Como pode o peixe vivo\nviver fora da água fria?\nComo poderei viver\nsem a tua companhia?\nOs pastores desta aldeia\njá me fazem zombaria\npor me ver assim chorando\nsem a tua companhia."
+ },
+ "concepts": {
+  "titleTranslation": "A Live Fish",
+  "songSummary": "The speaker wonders how they can live without someone, just as a fish can't live out of water. The village shepherds make fun of the speaker for crying. The song feels sad and full of longing.",
+  "level": "B1",
+  "phrases": [
+   {
+    "phrase": "o peixe vivo",
+    "meaning": "the live fish",
+    "explanation": "A describing word often comes after the noun, as in o gato preto (the black cat). Here, vivo describes the fish; it does not mean “I live.”",
+    "words": [
+     {
+      "word": "o",
+      "meaning": "the (masculine singular)"
+     },
+     {
+      "word": "peixe",
+      "meaning": "fish"
+     },
+     {
+      "word": "vivo",
+      "meaning": "alive"
+     }
+    ],
+    "type": "standard",
+    "register": "neutral",
+    "difficulty": 1
+   },
+   {
+    "phrase": "fora da água fria",
+    "meaning": "out of the cold water",
+    "explanation": "Use fora de for being outside a place or thing. Before a feminine noun with a, de + a becomes da, as in fora da escola (outside the school).",
+    "words": [
+     {
+      "word": "fora",
+      "meaning": "outside"
+     },
+     {
+      "word": "da",
+      "meaning": "of the (de + a)"
+     },
+     {
+      "word": "água",
+      "meaning": "water"
+     },
+     {
+      "word": "fria",
+      "meaning": "cold (feminine form of frio)"
+     }
+    ],
+    "type": "standard",
+    "register": "neutral",
+    "difficulty": 1
+   },
+   {
+    "phrase": "Como poderei viver",
+    "meaning": "How will I be able to live?",
+    "explanation": "Start with como to ask how. Poderei already tells you the subject is eu (I). In everyday speech, vai or vou plus an infinitive is common for the future: Como vou chegar lá? (How will I get there?)",
+    "words": [
+     {
+      "word": "Como",
+      "meaning": "how"
+     },
+     {
+      "word": "poderei",
+      "meaning": "I will be able to (from poder)"
+     },
+     {
+      "word": "viver",
+      "meaning": "to live"
+     }
+    ],
+    "type": "standard",
+    "register": "neutral",
+    "difficulty": 2
+   },
+   {
+    "phrase": "sem a tua companhia",
+    "meaning": "without you there with me",
+    "explanation": "Sem can come before a possessive phrase, as in sem a tua ajuda (without your help). In Brazilian Portuguese, the article is optional here: sem tua ajuda also works.",
+    "words": [
+     {
+      "word": "sem",
+      "meaning": "without"
+     },
+     {
+      "word": "a",
+      "meaning": "the (feminine singular; not translated here)"
+     },
+     {
+      "word": "tua",
+      "meaning": "your (feminine form of teu)"
+     },
+     {
+      "word": "companhia",
+      "meaning": "company; someone's presence"
+     }
+    ],
+    "type": "standard",
+    "register": "neutral",
+    "difficulty": 1
+   },
+   {
+    "phrase": "Os pastores desta aldeia",
+    "meaning": "the shepherds of this village",
+    "explanation": "De can connect people to a place they belong to or come from. De + esta becomes desta, as in os alunos desta escola (the students at this school).",
+    "words": [
+     {
+      "word": "Os",
+      "meaning": "the (masculine plural)"
+     },
+     {
+      "word": "pastores",
+      "meaning": "shepherds (plural of pastor)"
+     },
+     {
+      "word": "desta",
+      "meaning": "of this (de + esta)"
+     },
+     {
+      "word": "aldeia",
+      "meaning": "village"
+     }
+    ],
+    "type": "standard",
+    "register": "neutral",
+    "difficulty": 2
+   },
+   {
+    "phrase": "já me fazem zombaria",
+    "meaning": "they're already making fun of me",
+    "explanation": "Put já before the verb or before a short object pronoun like me: Eles já me conhecem (They already know me). Fazem zombaria sounds less conversational than zombam de mim (they make fun of me).",
+    "words": [
+     {
+      "word": "já",
+      "meaning": "already"
+     },
+     {
+      "word": "me",
+      "meaning": "me"
+     },
+     {
+      "word": "fazem zombaria",
+      "meaning": "they mock or ridicule (from fazer zombaria)"
+     }
+    ],
+    "type": "standard",
+    "register": "neutral",
+    "difficulty": 3
+   },
+   {
+    "phrase": "por me ver assim chorando",
+    "meaning": "because they see me crying like this",
+    "explanation": "Por plus an infinitive can give a reason, as in Fiquei feliz por te ver (I was happy to see you). After ver, an -ndo form can show what someone is doing when they're seen.",
+    "words": [
+     {
+      "word": "por",
+      "meaning": "because of; for"
+     },
+     {
+      "word": "me",
+      "meaning": "me"
+     },
+     {
+      "word": "ver",
+      "meaning": "to see"
+     },
+     {
+      "word": "assim",
+      "meaning": "like this"
+     },
+     {
+      "word": "chorando",
+      "meaning": "crying (from chorar)"
+     }
+    ],
+    "type": "standard",
+    "register": "neutral",
+    "difficulty": 3
+   }
+  ],
+  "culturalNotes": [
+   "“Peixe Vivo” is a traditional Brazilian folk song often sung by children, even though its lyrics express sadness and longing.",
+   "The choice between tu and você varies across Brazil. Tua is the feminine possessive associated with tu; sua is also common when addressing someone."
+  ],
+  "lines": [
+   {
+    "line": "Como pode o peixe vivo",
+    "translation": "How can the live fish",
+    "words": [
+     {
+      "word": "Como",
+      "meaning": "how"
+     },
+     {
+      "word": "pode",
+      "meaning": "can"
+     },
+     {
+      "word": "o",
+      "meaning": "the"
+     },
+     {
+      "word": "peixe",
+      "meaning": "fish"
+     },
+     {
+      "word": "vivo",
+      "meaning": "alive"
+     }
+    ]
+   },
+   {
+    "line": "viver fora da água fria?",
+    "translation": "live out of the cold water?",
+    "words": [
+     {
+      "word": "viver",
+      "meaning": "to live"
+     },
+     {
+      "word": "fora da",
+      "meaning": "outside of"
+     },
+     {
+      "word": "água",
+      "meaning": "water"
+     },
+     {
+      "word": "fria",
+      "meaning": "cold"
+     }
+    ]
+   },
+   {
+    "line": "Como poderei viver",
+    "translation": "How will I be able to live",
+    "words": [
+     {
+      "word": "Como",
+      "meaning": "how"
+     },
+     {
+      "word": "poderei",
+      "meaning": "will be able to, from poder"
+     },
+     {
+      "word": "viver",
+      "meaning": "to live"
+     }
+    ]
+   },
+   {
+    "line": "sem a tua companhia?",
+    "translation": "without you there with me?",
+    "words": [
+     {
+      "word": "sem",
+      "meaning": "without"
+     },
+     {
+      "word": "a",
+      "meaning": "the"
+     },
+     {
+      "word": "tua",
+      "meaning": "your"
+     },
+     {
+      "word": "companhia",
+      "meaning": "company; companionship"
+     }
+    ]
+   },
+   {
+    "line": "Os pastores desta aldeia",
+    "translation": "The shepherds of this village",
+    "words": [
+     {
+      "word": "Os",
+      "meaning": "the"
+     },
+     {
+      "word": "pastores",
+      "meaning": "shepherds"
+     },
+     {
+      "word": "desta",
+      "meaning": "of this"
+     },
+     {
+      "word": "aldeia",
+      "meaning": "village"
+     }
+    ]
+   },
+   {
+    "line": "já me fazem zombaria",
+    "translation": "They're already making fun of me",
+    "words": [
+     {
+      "word": "já",
+      "meaning": "already"
+     },
+     {
+      "word": "me",
+      "meaning": "me"
+     },
+     {
+      "word": "fazem zombaria",
+      "meaning": "make fun of; mock"
+     }
+    ]
+   },
+   {
+    "line": "por me ver assim chorando",
+    "translation": "because they see me crying like this",
+    "words": [
+     {
+      "word": "por",
+      "meaning": "because"
+     },
+     {
+      "word": "me",
+      "meaning": "me"
+     },
+     {
+      "word": "ver",
+      "meaning": "to see"
+     },
+     {
+      "word": "assim",
+      "meaning": "like this"
+     },
+     {
+      "word": "chorando",
+      "meaning": "crying, from chorar"
+     }
+    ]
+   },
+   {
+    "line": "sem a tua companhia.",
+    "translation": "without you there with me.",
+    "words": [
+     {
+      "word": "sem",
+      "meaning": "without"
+     },
+     {
+      "word": "a",
+      "meaning": "the"
+     },
+     {
+      "word": "tua",
+      "meaning": "your"
+     },
+     {
+      "word": "companhia",
+      "meaning": "company; companionship"
+     }
+    ]
+   }
+  ]
+ },
+ "plan": {
+  "summary": "",
+  "estimatedHours": 0,
+  "units": [
+   {
+    "order": 1,
+    "title": "Practice the phrases",
+    "focusType": "vocabulary",
+    "items": [],
+    "exercises": [
+     {
+      "type": "gap-fill",
+      "prompt": "Complete “The live fish is here”: “O peixe ___ está aqui.”",
+      "answer": "vivo",
+      "hint": "Describing words often come after the noun.",
+      "singleAnswer": true
+     },
+     {
+      "type": "multiple-choice",
+      "prompt": "What does “já me fazem zombaria” mean? A) They're already helping me. B) They're already making fun of me. C) I'm already making fun of them.",
+      "answer": "B) They're already making fun of me.",
+      "hint": "Me is the person it happens to.",
+      "singleAnswer": true
+     },
+     {
+      "type": "gap-fill",
+      "prompt": "Complete “without your help” with the word for “your” from the song: “sem a ___ ajuda”.",
+      "answer": "tua",
+      "hint": "It's in “sem a tua companhia”.",
+      "singleAnswer": true
+     },
+     {
+      "type": "gap-fill",
+      "prompt": "Complete “The students at this school study here” with the word from the song that means “of this”: “Os alunos ___ escola estudam aqui.”",
+      "answer": "desta",
+      "hint": "De + esta become one word.",
+      "singleAnswer": true
+     },
+     {
+      "type": "gap-fill",
+      "prompt": "Complete “She was happy to see me smiling”: “Ela ficou feliz por ___ ver sorrindo.”",
+      "answer": "me",
+      "hint": "In the song, someone is seen crying: “por me ver assim chorando”.",
+      "singleAnswer": true
+     }
+    ],
+    "reviewSchedule": {
+     "initialReviewDays": 1,
+     "intervals": [
+      3
+     ]
+    }
+   }
+  ]
+ },
+ "answers": []
+}

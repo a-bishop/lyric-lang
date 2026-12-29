@@ -1,5 +1,6 @@
 <script lang="ts">
   import { listLessons, SignedOutError, type JobSummary } from "./api";
+  import { EXAMPLE_ID } from "./example";
   import { languageCode } from "./lesson";
 
   let { onSignedOut }: { onSignedOut: () => void } = $props();
@@ -22,13 +23,17 @@
 </script>
 
 <main class="page with-bar">
-  <a class="back" href="#account">Account</a>
+  <nav class="top"><a class="back" href="#account">Account</a><a class="back" href="#help">How it works</a></nav>
   <h1>Songs</h1>
   {#if error}
     <p class="error" role="alert">{error}</p>
     <button class="secondary" onclick={load}>Try again</button>
   {:else if lessons?.length === 0}
-    <p class="empty">Paste the lyrics of a song you like and get a lesson from it.</p>
+    <p class="empty">Learn a language from songs you like. Pick a song, and get its translation, notes on its phrases and exercises.</p>
+    <div class="actions start">
+      <a class="primary" href="#new">Make your first lesson</a>
+      <a class="secondary" href="#lesson/{EXAMPLE_ID}">Try an example</a>
+    </div>
   {:else if lessons}
     <ul class="songs">
       {#each lessons as lesson (lesson.jobId)}
@@ -45,4 +50,4 @@
     <p class="empty">Loading your songs…</p>
   {/if}
 </main>
-<div class="bar"><a class="primary" href="#new">New lesson</a></div>
+{#if lessons?.length !== 0}<div class="bar"><a class="primary" href="#new">New lesson</a></div>{/if}

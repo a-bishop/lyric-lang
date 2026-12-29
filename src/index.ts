@@ -350,6 +350,13 @@ app.get("/jobs/:id/speech/:kind{phrase|vocabulary|grammar}/:index{[0-9]+}", asyn
   }
 });
 
+/** The example lesson's recordings, open to everyone. They are files, but the file server does not answer range requests. */
+app.get("/example/:file{phrase-[0-9]+\\.wav}", async (c) => {
+  const file = await c.env.ASSETS.fetch(new URL(c.req.path, c.req.url));
+  if (!file.ok) return c.json({ error: "Not found" }, 404);
+  return audioResponse(new Uint8Array(await file.arrayBuffer()), c.req.header("Range"));
+});
+
 app.get("/health", (c) => c.json({ status: "ok" }));
 
 const MAX_JOB_RETRIES = 3;
