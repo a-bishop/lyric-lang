@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hasOneAnswer, listenLink, notesForLine, parseChoices, type Note } from "../web/src/lesson";
+import { hasOneAnswer, listenLink, notesForLine, parseChoices, translatedTitle, type Note } from "../web/src/lesson";
 
 const note = (exampleLine: string): Note => ({ heading: "", body: "", label: "", exampleLine, speech: "" });
 
@@ -19,6 +19,23 @@ describe("notesForLine", () => {
     ["an empty quote", "", "o fundo do mar"],
   ])("ignores %s", (_, example, line) => {
     expect(notesForLine(line, [note(example)])).toEqual([]);
+  });
+});
+
+describe("translatedTitle", () => {
+  const translate = (title: string, titleTranslation?: string) =>
+    translatedTitle(title, { titleTranslation, level: "A1", vocabulary: [], grammarPatterns: [], culturalNotes: [] });
+
+  it("shows a translation", () => {
+    expect(translate("Peixe Vivo", "Live Fish")).toBe("Live Fish");
+  });
+
+  it.each([
+    ["the lesson has none", "Peixe Vivo", undefined],
+    ["the title needs none", "La Bamba", ""],
+    ["it repeats the title", "La Bamba", "“La bamba”"],
+  ])("shows nothing when %s", (_, title, translation) => {
+    expect(translate(title, translation)).toBeUndefined();
   });
 });
 

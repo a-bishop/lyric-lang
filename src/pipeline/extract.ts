@@ -23,6 +23,8 @@ const GrammarPatternSchema = z.object({
 });
 
 const ExtractedConceptsSchema = z.object({
+  titleTranslation: z.string(),
+  songSummary: z.string(),
   level: z.enum(CEFR_LEVELS),
   vocabulary: z.array(VocabItemSchema),
   grammarPatterns: z.array(GrammarPatternSchema),
@@ -30,11 +32,15 @@ const ExtractedConceptsSchema = z.object({
 });
 
 function validateExtractedConcepts(
-  concepts: ExtractedConcepts,
+  concepts: z.infer<typeof ExtractedConceptsSchema>,
   lyrics: string
 ): string[] {
   const errors: string[] = [];
   const wordCount = lyrics.split(/\s+/).filter(Boolean).length;
+
+  if (!concepts.songSummary.trim()) {
+    errors.push("No summary of the song");
+  }
 
   if (concepts.vocabulary.length === 0 && wordCount > 20) {
     errors.push("No vocabulary extracted from lyrics with significant content");
@@ -63,6 +69,7 @@ function validateExtractedConcepts(
   }
 
   const explanations = [
+    concepts.songSummary,
     ...concepts.vocabulary.map((v) => v.definition),
     ...concepts.grammarPatterns.map((g) => g.explanation),
     ...concepts.culturalNotes,

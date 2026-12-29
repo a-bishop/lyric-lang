@@ -121,13 +121,16 @@ export async function generatePlan(
 ): Promise<PlanResult> {
   const logger = createLogger(jobId);
 
+  // Left out because exercises are written about the language, not the story.
+  const { titleTranslation: _title, songSummary: _summary, ...taught } = concepts;
+
   const userPrompt = `Song: "${song.title}" by ${song.artist}
 Source language: ${song.sourceLanguage}
 Target language: ${song.targetLanguage}
 CEFR level of the lyrics: ${concepts.level}${learnerGuidance(song, "plan")}
 
 Extracted concepts:
-${JSON.stringify(concepts, null, 2)}
+${JSON.stringify(taught, null, 2)}
 
 Create a learning plan with 3-5 units. Each unit MUST have these exact fields:
 - order: number

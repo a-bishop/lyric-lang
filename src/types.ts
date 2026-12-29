@@ -36,6 +36,10 @@ export interface GrammarPattern {
 }
 
 export interface ExtractedConcepts {
+  /** Empty when the title needs no translation. Missing from lessons made before it was added. */
+  titleTranslation?: string;
+  /** What the song is about. Missing from lessons made before it was added. */
+  songSummary?: string;
   level: CefrLevel;
   vocabulary: VocabItem[];
   grammarPatterns: GrammarPattern[];
