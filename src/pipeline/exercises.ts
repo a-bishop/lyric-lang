@@ -28,3 +28,7 @@ export function findUnanswerable({ type, prompt, answer }: Exercise): string[] {
   }
   return [];
 }
+
+/** Whether a note sets the learner a task, such as "Exercise 2 (gap-fill): Eu ___ sem carro." */
+export const containsExercise = (note: string): boolean =>
+  /_{2,}|\b(exercise|practice)( \d+)?( \([^)]*\))?\s*[:—–]/i.test(note);
