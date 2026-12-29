@@ -109,3 +109,4 @@ summary { padding: 0.625rem 0; font-weight: 600; cursor: pointer; }
 .results { margin: 2rem 0 0.75rem; }
 .own { width: 100%; margin-top: 1.25rem; }
 .remove { width: 100%; margin-top: 2.5rem; }
+.name { display: block; margin-top: 1rem; }

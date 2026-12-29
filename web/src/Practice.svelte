@@ -85,7 +85,7 @@
     {:else}
       <label>
         Your answer
-        <textarea rows="3" maxlength="2000" {lang} spellcheck="false" autocapitalize="sentences" readonly={checking} bind:value={answers[index]}
+        <textarea rows="3" maxlength="2000" {lang} dir="auto" spellcheck="false" autocapitalize="sentences" readonly={checking} bind:value={answers[index]}
         ></textarea>
       </label>
     {/if}
@@ -96,7 +96,7 @@
       {#if mark}
         <div class="note">
           <h3>{VERDICTS[mark.verdict]}</h3>
-          {#if mark.correction}<p {lang}>{mark.correction}</p>{/if}
+          {#if mark.correction}<p {lang} dir="auto">{mark.correction}</p>{/if}
           {#if mark.feedback}<p>{mark.feedback}</p>{/if}
         </div>
       {/if}
@@ -104,7 +104,7 @@
     {#if answerShown}
       <div class="note" role="status">
         <h3>{hasOneAnswer(exercise) ? "Answer" : "One good answer"}</h3>
-        <p {lang}>{exercise.answer}</p>
+        <p {lang} dir="auto">{exercise.answer}</p>
       </div>
     {/if}
 

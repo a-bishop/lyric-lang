@@ -111,7 +111,7 @@ npx wrangler secret put API_KEY
 
 ### Front end
 
-`web/` is a Svelte app, designed for phones first. The same Worker serves it, and `npm run deploy` builds it. Unchecked answers are kept in that browser's storage; checked ones are saved with the lesson.
+`web/` is a Svelte app, designed for phones first. It detects the language of the lyrics and accepts any language, but lessons are only evaluated in Spanish, German and Brazilian Portuguese. The same Worker serves it, and `npm run deploy` builds it. Unchecked answers are kept in that browser's storage; checked ones are saved with the lesson.
 
 ```bash
 npm run build     # wrangler needs web/dist to exist
