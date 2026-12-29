@@ -1,5 +1,5 @@
 import { applyD1Migrations, env, createExecutionContext } from 'cloudflare:test';
-import { beforeAll, describe, it, expect, vi } from 'vitest';
+import { beforeAll, describe, it, expect, vi, beforeEach } from 'vitest';
 
 import worker from '../src/index';
 import { MAX_LYRICS_LENGTH } from '../src/validation';
@@ -16,6 +16,8 @@ const VALID_BODY = {
 	lyrics: 'Para bailar la bamba se necesita una poca de gracia',
 };
 
+// A queued song would be delivered in the background, after its test's database is gone.
+beforeEach(() => void vi.spyOn(env.JOB_QUEUE, 'send').mockReset().mockResolvedValue(undefined as never));
 beforeAll(() => applyD1Migrations(env.DB, env.TEST_MIGRATIONS));
 
 async function fetchWorker(path: string, init?: RequestInit<IncomingRequestCfProperties>) {
