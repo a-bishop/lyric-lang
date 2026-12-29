@@ -70,9 +70,12 @@ const MAX_LISTED_JOBS = 100;
 const MAX_ANSWER_LENGTH = 2000;
 const MAX_QUERY_LENGTH = 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
-/** Every lesson is paid for by the owner. */
-const DAILY_LESSONS = { owner: 50, friend: 5 };
-const DAILY_REQUESTS = { mark: { owner: 500, friend: 100 }, speech: { owner: 300, friend: 60 } };
+/** The owner pays for everyone. Counted apart from the lessons, so removing one does not allow another. */
+const DAILY_REQUESTS = {
+  lesson: { owner: 50, friend: 5 },
+  mark: { owner: 500, friend: 100 },
+  speech: { owner: 300, friend: 60 },
+};
 
 app.post("/ingest", async (c) => {
   const userId = await getUserId(c);
@@ -95,8 +98,11 @@ app.post("/ingest", async (c) => {
   }
   const input = parsed.data;
 
-  // One transaction, so a job always has its song, and requests sent together cannot all slip under the limit.
-  const [, , [{ today }]] = await db.batch([
+  if (!(await allowPaidRequest(db, userId, "lesson"))) {
+    return c.json({ error: "You've made as many lessons as you can today. Try again tomorrow." }, 429);
+  }
+  // One transaction, so a job always has its song.
+  await db.batch([
     db.insert(jobs).values({ id: jobId, userId, status: "pending", createdAt: now, updatedAt: now, retryCount: 0 }),
     db.insert(songInputs).values({
       id: nanoid(),
@@ -111,19 +117,7 @@ app.post("/ingest", async (c) => {
       learnerLevel: input.learnerLevel ?? null,
       createdAt: now,
     }),
-    db
-      .select({ today: count() })
-      .from(jobs)
-      .where(and(eq(jobs.userId, userId), gt(jobs.createdAt, new Date(now.getTime() - DAY_MS)))),
   ]);
-  const limit = userId === OWNER_ID ? DAILY_LESSONS.owner : DAILY_LESSONS.friend;
-  if (today > limit) {
-    await db.batch([
-      db.delete(songInputs).where(eq(songInputs.jobId, jobId)),
-      db.delete(jobs).where(eq(jobs.id, jobId)),
-    ]);
-    return c.json({ error: `You can make ${limit} lessons a day. Try again tomorrow.` }, 429);
-  }
 
   await c.env.JOB_QUEUE.send({ jobId } satisfies JobMessage);
 
@@ -254,6 +248,25 @@ async function ownsJob(db: Db, jobId: string, userId: string): Promise<boolean> 
   const rows = await db.select({ id: jobs.id }).from(jobs).where(and(eq(jobs.id, jobId), eq(jobs.userId, userId)));
   return rows.length > 0;
 }
+
+app.delete("/jobs/:id", async (c) => {
+  const userId = await getUserId(c);
+  if (!userId) return c.json({ error: "Unauthorized" }, 401);
+
+  const db = drizzle(c.env.DB);
+  const jobId = c.req.param("id");
+  if (!(await ownsJob(db, jobId, userId))) return c.json({ error: "Not found" }, 404);
+  // A lesson still being written stops at its next save, because its job is gone.
+  await db.batch([
+    db.delete(markedAnswers).where(eq(markedAnswers.jobId, jobId)),
+    db.delete(llmLogs).where(eq(llmLogs.jobId, jobId)),
+    db.delete(learningPlans).where(eq(learningPlans.jobId, jobId)),
+    db.delete(extractedConcepts).where(eq(extractedConcepts.jobId, jobId)),
+    db.delete(songInputs).where(eq(songInputs.jobId, jobId)),
+    db.delete(jobs).where(eq(jobs.id, jobId)),
+  ]);
+  return c.body(null, 204);
+});
 
 const AnswerSchema = z.object({
   exercise: z.number().int().min(0),

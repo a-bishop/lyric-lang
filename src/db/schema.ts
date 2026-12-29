@@ -99,7 +99,7 @@ export const paidRequests = sqliteTable(
   {
     id: text("id").primaryKey(),
     userId: text("user_id").notNull(),
-    kind: text("kind", { enum: ["mark", "speech"] }).notNull(),
+    kind: text("kind", { enum: ["lesson", "mark", "speech"] }).notNull(),
     createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
   },
   (table) => [index("paid_requests_user_idx").on(table.userId, table.kind, table.createdAt)],

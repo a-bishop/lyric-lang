@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { getLesson, SignedOutError, type Lesson } from "./api";
+  import { getLesson, removeLesson, SignedOutError, type Lesson } from "./api";
   import Listen from "./Listen.svelte";
-  import { languageCode, listenLink, notesForLine, notesFrom } from "./lesson";
+  import { answersKey, languageCode, listenLink, notesForLine, notesFrom } from "./lesson";
   import Practice from "./Practice.svelte";
 
   const POLL_MS = 3000;
@@ -12,6 +12,8 @@
   let error = $state("");
   let tab = $state<(typeof TABS)[number]>("Lyrics");
   let openLine = $state<number>();
+  let removing = $state(false);
+  let removeError = $state("");
 
   const code = $derived(lesson && languageCode(lesson.song.sourceLanguage));
   const listen = $derived(lesson && listenLink(lesson.song));
@@ -44,6 +46,21 @@
       clearTimeout(timer);
     };
   });
+
+  async function remove() {
+    if (!confirm(`Remove “${lesson?.song.title}”? Its lesson and your answers go too.`)) return;
+    removing = true;
+    removeError = "";
+    try {
+      await removeLesson(jobId);
+      localStorage.removeItem(answersKey(jobId));
+      location.replace("#songs");
+    } catch (cause) {
+      if (cause instanceof SignedOutError) onSignedOut();
+      else removeError = (cause as Error).message;
+      removing = false;
+    }
+  }
 
   function show(next: (typeof TABS)[number]) {
     tab = next;
@@ -96,6 +113,8 @@
           {/if}
         {/each}
       </div>
+      {#if removeError}<p class="error" role="alert">{removeError}</p>{/if}
+      <button class="secondary remove" onclick={remove} disabled={removing}>{removing ? "Removing…" : "Remove this song"}</button>
     {:else if lesson.status === "complete" && tab === "Notes"}
       <div class="notes">
         {#each notes as note, n (n)}{@render noteCard(note)}{/each}

@@ -1,8 +1,9 @@
 import { applyD1Migrations, createExecutionContext, env } from "cloudflare:test";
+import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { nanoid } from "nanoid";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { extractedConcepts, jobs, learningPlans, paidRequests, songInputs } from "../src/db/schema";
+import { extractedConcepts, jobs, learningPlans, llmLogs, markedAnswers, paidRequests, songInputs } from "../src/db/schema";
 import worker from "../src/index";
 import type { Exercise, ExtractedConcepts } from "../src/types";
 
@@ -110,6 +111,31 @@ describe("checking an answer", () => {
     expect((await answer(mine, 2, "Oi")).status).toBe(404);
     expect((await answer(mine, 1, "  ")).status).toBe(400);
     expect((await answer(mine, 1, "a".repeat(2001))).status).toBe(400);
+  });
+});
+
+describe("removing a song", () => {
+  const remove = (jobId: string, headers: HeadersInit = KEY) => call(`/jobs/${jobId}`, { method: "DELETE", headers });
+
+  it("removes everything stored for it and leaves other songs alone", async () => {
+    const [gone, kept] = [await lesson(), await lesson()];
+    marks({ verdict: "right", correction: "", feedback: "" });
+    for (const jobId of [gone, kept]) await answer(jobId, 1, "Virou a canoa.");
+
+    expect((await remove(gone)).status).toBe(204);
+    expect((await call(`/jobs/${gone}`)).status).toBe(404);
+    for (const table of [songInputs, extractedConcepts, learningPlans, llmLogs, markedAnswers]) {
+      const owners = (await db.select({ jobId: table.jobId }).from(table)).map(({ jobId }) => jobId);
+      expect(owners).toContain(kept);
+      expect(owners).not.toContain(gone);
+    }
+  });
+
+  it("refuses strangers and other people's songs", async () => {
+    const theirs = await lesson("someone-else");
+    expect((await remove(theirs, {})).status).toBe(401);
+    expect((await remove(theirs)).status).toBe(404);
+    expect(await db.select().from(jobs).where(eq(jobs.id, theirs))).toHaveLength(1);
   });
 });
 
