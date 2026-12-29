@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { findCoveredTerms, generatePlan } from "../src/pipeline/plan";
-import type { Env, ExtractedConcepts, LearningPlan } from "../src/types";
+import type { ExtractedConcepts, LearningPlan } from "../src/types";
+import type { Env } from "../src/env";
 
 function planTeaching(...items: string[]): LearningPlan {
   const unit = {

@@ -10,11 +10,24 @@ Given a song's lyrics, source language, and target language, it:
 
 ## API
 
+### Accounts
+
+Every route except `/health` and `/auth/*` needs one of these:
+
+- **API key:** `Authorization: Bearer <API_KEY>`, for scripts. It acts as the owner.
+- **Passkey session:** the cookie that the front end gets when someone signs in.
+
+There is no open sign-up. A new passkey needs an invite link, which works once:
+
+1. Open the site, choose "Set up the owner account" and enter the API key.
+2. On the Account page, make a link for another of your devices (valid for an hour) or for someone else (valid for a week). Only the owner can invite others.
+
+People see only their own lessons. The owner can make 50 a day and everyone else 5, because the owner pays for all of them. Passkeys belong to the site's domain, so after a domain change everyone needs a new link.
+
 ### Endpoints
 
 **POST /ingest**
 - Creates a new extraction job
-- Auth: `Authorization: Bearer <API_KEY>`
 - Body:
 ```json
 {
@@ -32,8 +45,14 @@ Given a song's lyrics, source language, and target language, it:
 
 **GET /jobs/:id**
 - Check job status and get results
-- Auth: `Authorization: Bearer <API_KEY>`
-- Returns job status or completed results with concepts + plan
+- Returns the song and job status, plus concepts and plan once complete
+
+**POST /invites**
+- Body: `{"for":"me"}` or `{"for":"friend","name":"Ana"}`
+- Returns: `201` with `{ "token": "...", "expiresAt": "..." }`; the link is `<site>/#invite/<token>`
+
+**GET /jobs**
+- Lists the 100 newest jobs with their song title, artist, language and level
 
 ### Health
 
@@ -45,6 +64,8 @@ Given a song's lyrics, source language, and target language, it:
 - **Database:** D1 (SQLite)
 - **LLM:** OpenAI (gpt-6.2-sol for extraction, gpt-6-luna for planning)
 - **Framework:** Hono + Drizzle ORM + AI SDK
+- **Front end:** Svelte + Vite
+- **Login:** Better Auth with passkeys
 
 ## Development
 
@@ -59,6 +80,16 @@ npm test
 # Add secrets
 npx wrangler secret put OPENAI_API_KEY
 npx wrangler secret put API_KEY
+```
+
+### Front end
+
+`web/` is a Svelte app, designed for phones first. The same Worker serves it, and `npm run deploy` builds it. Exercise answers are kept in that browser's storage.
+
+```bash
+npm run build     # wrangler needs web/dist to exist
+npm run dev       # the Worker, on port 8787
+npm run dev:web   # the front end with live reload; sends API calls to port 8787
 ```
 
 ### Evaluating lessons
@@ -78,7 +109,7 @@ Scores for one song vary between runs, so compare totals, and run the eval more 
 
 ### Deployment
 
-When a change reaches `main` and the tests pass, CI applies pending D1 migrations, creates any missing queues and then deploys the Worker. If a step fails, the ones after it are skipped.
+When a change reaches `main` and the tests pass, CI applies pending D1 migrations, creates any missing queues and the `BETTER_AUTH_SECRET` that signs sessions, and then deploys the Worker. If a step fails, the ones after it are skipped.
 
 The previous Worker version stays live while migrations run, so a migration must also work with it: add columns or tables first, and remove old ones only after the code that uses them is gone.
 
@@ -91,4 +122,4 @@ The job needs two GitHub Actions secrets: `CLOUDFLARE_ACCOUNT_ID`, and `CLOUDFLA
 - [ ] Knowledge graph / prerequisite tracking ("don't re-teach subjunctive")
 - [ ] FSRS spaced repetition algorithm (replace hardcoded intervals)
 - [x] Eval harness (run prompt versions against golden dataset)
-- [ ] Web UI (Hono serves static, or separate Pages project)
+- [x] Web UI (Hono serves static, or separate Pages project)

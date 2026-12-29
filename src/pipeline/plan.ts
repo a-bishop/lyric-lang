@@ -3,7 +3,8 @@ import { PROMPT_VERSIONS, PLAN_SYSTEM_PROMPT, learnerGuidance } from "./prompts"
 import { findUnanswerable, wordsIn } from "./exercises";
 import { PLAN_MODEL } from "./llm-client";
 import { generateValidated, type LlmLog, type OnRejected } from "./generate";
-import type { SongInput, ExtractedConcepts, LearningPlan, Env } from "../types";
+import type { SongInput, ExtractedConcepts, LearningPlan } from "../types";
+import type { Env } from "../env";
 import { createLogger, type Logger } from "../logger";
 
 const ExerciseSchema = z.object({

@@ -2,7 +2,8 @@ import { z } from "zod";
 import { PROMPT_VERSIONS, EXTRACT_SYSTEM_PROMPT, learnerGuidance } from "./prompts";
 import { EXTRACT_MODEL } from "./llm-client";
 import { generateValidated, type LlmLog, type OnRejected } from "./generate";
-import { CEFR_LEVELS, type SongInput, type ExtractedConcepts, type Env } from "../types";
+import { CEFR_LEVELS, type SongInput, type ExtractedConcepts } from "../types";
+import type { Env } from "../env";
 import { createLogger } from "../logger";
 
 const VocabItemSchema = z.object({
