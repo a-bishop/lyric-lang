@@ -59,7 +59,7 @@ Passkeys belong to the site's domain, so after a domain change everyone needs a 
 - `concepts.phrases` holds the notes, each with its words explained, and `concepts.lines` the translation of every line. Older lessons have `vocabulary` and `grammarPatterns` instead
 
 **DELETE /jobs/:id**
-- Removes the song with its lesson and answers. It does not give back one of the day's lessons
+- Removes the song with its lesson and answers. Only the owner can do this, and only for their own songs; anyone else gets a `403`. It does not give back one of the day's lessons
 - Returns: `204`
 
 **POST /jobs/:id/answers**
