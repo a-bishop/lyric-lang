@@ -70,7 +70,7 @@ Passkeys belong to the site's domain, so after a domain change everyone needs a 
 - Returns: `201` with `{ "jobId": "..." }`, or `200` if you already have a copy or the lesson is yours
 
 **DELETE /jobs/:id**
-- Removes the song with its lesson and answers. It does not give back one of the day's lessons
+- Removes the song with its lesson and answers. Only the owner can do this, and only for their own songs; anyone else gets a `403`. It does not give back one of the day's lessons
 - Returns: `204`
 
 **POST /jobs/:id/answers**

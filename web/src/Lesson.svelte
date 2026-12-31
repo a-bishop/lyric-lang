@@ -9,7 +9,12 @@
   const POLL_MS = 3000;
   const TABS = ["Lyrics", "Notes", "Practice"] as const;
 
-  let { jobId, home = "songs", isOwner = false, onSignedOut }: { jobId: string; home?: string; isOwner?: boolean; onSignedOut: () => void } = $props();
+  let {
+    jobId,
+    home = "songs",
+    isOwner = false,
+    onSignedOut,
+  }: { jobId: string; home?: string; isOwner?: boolean; onSignedOut: () => void } = $props();
   const isExample = $derived(findExample(jobId) !== undefined);
   let lesson = $state<Lesson>();
   let error = $state("");
@@ -137,7 +142,7 @@
         {:else}
           <p class="aside">You need an invite link to make lessons from your own songs.</p>
         {/if}
-      {:else}
+      {:else if isOwner}
         <button class="secondary remove" onclick={remove} disabled={removing}>{removing ? "Removing…" : "Remove this song"}</button>
       {/if}
     {:else if lesson.status === "complete" && tab === "Notes"}
