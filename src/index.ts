@@ -253,6 +253,7 @@ async function ownsJob(db: Db, jobId: string, userId: string): Promise<boolean> 
 app.delete("/jobs/:id", async (c) => {
   const userId = await getUserId(c);
   if (!userId) return c.json({ error: "Unauthorized" }, 401);
+  if (userId !== OWNER_ID) return c.json({ error: "Only the owner can remove songs" }, 403);
 
   const db = drizzle(c.env.DB);
   const jobId = c.req.param("id");

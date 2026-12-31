@@ -73,7 +73,7 @@
     <Account {person} {onSignedOut} />
   {:else if route.startsWith("lesson/")}
     {#key route}
-      <Lesson jobId={route.slice("lesson/".length)} {onSignedOut} />
+      <Lesson jobId={route.slice("lesson/".length)} canRemove={person.isOwner} {onSignedOut} />
     {/key}
   {:else}
     <LessonList {onSignedOut} />

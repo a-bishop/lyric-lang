@@ -1,8 +1,10 @@
 import { applyD1Migrations, createExecutionContext, env } from "cloudflare:test";
 import { makeSignature } from "better-auth/crypto";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { createAuth } from "../src/auth";
+import { OWNER_ID, paidRequests } from "../src/db/schema";
 import worker from "../src/index";
 import { findInvite, redeemInvite } from "../src/invites";
 
@@ -40,6 +42,9 @@ async function signedIn(body: unknown): Promise<{ Cookie: string }> {
   const value = encodeURIComponent(`${session.token}.${await makeSignature(session.token, secret)}`);
   return { Cookie: `${authCookies.sessionToken.name}=${value}` };
 }
+
+const remove = (jobId: string, headers: HeadersInit) =>
+  worker.fetch(new Request(`${ORIGIN}/jobs/${jobId}`, { method: "DELETE", headers }), env, createExecutionContext());
 
 const registerOptions = (context?: string) =>
   get(`/auth/passkey/generate-register-options${context ? `?context=${context}` : ""}`);
@@ -112,6 +117,20 @@ describe("accounts", () => {
     expect((await get(`/jobs/${jobId}`, await signedIn({ for: "me" }))).status).toBe(200);
   });
 
+  it("lets only the owner remove songs, which does not give back a lesson", async () => {
+    const [ana, owner] = [await signedIn({ for: "friend", name: "Ana" }), await signedIn({ for: "me" })];
+    const { jobId: friends } = await (await post("/ingest", SONG, ana)).json<{ jobId: string }>();
+    expect((await remove(friends, ana)).status).toBe(403);
+    expect((await get(`/jobs/${friends}`, ana)).status).toBe(200);
+
+    const { jobId: owners } = await (await post("/ingest", SONG, owner)).json<{ jobId: string }>();
+    const paid = () => db.select().from(paidRequests).where(eq(paidRequests.userId, OWNER_ID));
+    const before = await paid();
+    expect(before).not.toEqual([]);
+    expect((await remove(owners, owner)).status).toBe(204);
+    expect(await paid()).toEqual(before);
+  });
+
   it("limits lessons per day, even when requested at the same time", async () => {
     const ana = await signedIn({ for: "friend", name: "Ana" });
     const send = vi.spyOn(env.JOB_QUEUE, "send");
@@ -119,11 +138,6 @@ describe("accounts", () => {
     expect(statuses.filter((status) => status === 202)).toHaveLength(5);
     expect(statuses.filter((status) => status === 429)).toHaveLength(3);
     expect(send).toHaveBeenCalledTimes(5);
-
-    const [{ jobId }] = (await (await get("/jobs", ana)).json<{ jobs: { jobId: string }[] }>()).jobs;
-    const removed = await worker.fetch(new Request(`${ORIGIN}/jobs/${jobId}`, { method: "DELETE", headers: ana }), env, createExecutionContext());
-    expect(removed.status).toBe(204);
-    expect((await post("/ingest", SONG, ana)).status).toBe(429);
 
     vi.useFakeTimers({ now: Date.now() + 25 * 60 * 60 * 1000, toFake: ["Date"] });
     expect((await post("/ingest", SONG, ana)).status).toBe(202);
