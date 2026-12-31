@@ -147,6 +147,37 @@ describe("removing a song", () => {
   });
 });
 
+describe("starter songs", () => {
+  const setStarter = (jobId: string, starter: unknown, headers: HeadersInit = KEY) =>
+    call(`/jobs/${jobId}/starter`, { method: "PUT", body: JSON.stringify({ starter }), headers });
+  const starters = async () =>
+    (await (await call("/starters")).json<{ starters: { jobId: string }[] }>()).starters.map(({ jobId }) => jobId);
+
+  it("offers only the owner's finished lessons that were picked, until they are unpicked", async () => {
+    const [picked, other, theirs, unfinished] = [await lesson(), await lesson(), await lesson("someone-else"), await lesson()];
+    await db.update(jobs).set({ status: "pending" }).where(eq(jobs.id, unfinished));
+
+    expect((await setStarter(picked, true)).status).toBe(200);
+    expect((await setStarter(theirs, true)).status).toBe(404);
+    expect((await setStarter(unfinished, true)).status).toBe(404);
+    expect((await setStarter(other, "yes")).status).toBe(400);
+    expect((await setStarter(other, true, {})).status).toBe(401);
+    expect(await starters()).toEqual([picked]);
+    expect(await (await call(`/jobs/${picked}`)).json()).toMatchObject({ starter: true });
+    // The owner opens the original.
+    expect(await (await call(`/starters/${picked}`, { method: "POST" })).json()).toEqual({ jobId: picked });
+
+    expect((await setStarter(picked, false)).status).toBe(200);
+    expect(await starters()).toEqual([]);
+    expect((await call(`/starters/${picked}`, { method: "POST" })).status).toBe(404);
+  });
+
+  it("refuses strangers", async () => {
+    expect((await call("/starters", { headers: {} })).status).toBe(401);
+    expect((await call("/starters/any", { method: "POST", headers: {} })).status).toBe(401);
+  });
+});
+
 describe("spokenText", () => {
   it.each([
     ["der Gedanke (plural: die Gedanken)", "der Gedanke"],
