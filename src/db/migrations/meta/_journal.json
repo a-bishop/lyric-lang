@@ -36,6 +36,13 @@
       "when": 1798512055043,
       "tag": "0004_marks_speech_and_links",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1798693572654,
+      "tag": "0005_starter_songs",
+      "breakpoints": true
     }
   ]
 }

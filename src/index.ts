@@ -67,6 +67,8 @@ app.post("/invites", async (c) => {
   return c.json(await createInvite(db, { userId, name: me?.name ?? "Owner", validMs: DEVICE_LINK_MS }), 201);
 });
 
+const isStarter = and(eq(jobs.starter, true), eq(jobs.userId, OWNER_ID), eq(jobs.status, "complete"));
+
 const MAX_LISTED_JOBS = 100;
 const MAX_ANSWER_LENGTH = 2000;
 const MAX_QUERY_LENGTH = 1000;
@@ -210,6 +212,7 @@ app.get("/jobs/:id", async (c) => {
     jobId,
     song,
     status: job.status,
+    starter: job.starter,
     concepts,
     plan,
     answers: answers.map(({ exercise, answer, verdict, correction, feedback }) => ({
@@ -267,6 +270,85 @@ app.delete("/jobs/:id", async (c) => {
     db.delete(jobs).where(eq(jobs.id, jobId)),
   ]);
   return c.body(null, 204);
+});
+
+const StarterSchema = z.object({ starter: z.boolean() });
+
+app.put("/jobs/:id/starter", async (c) => {
+  const userId = await getUserId(c);
+  if (!userId) return c.json({ error: "Unauthorized" }, 401);
+  if (userId !== OWNER_ID) return c.json({ error: "Only the owner can choose starter songs" }, 403);
+
+  const parsed = StarterSchema.safeParse(await c.req.json().catch(() => undefined));
+  if (!parsed.success) return c.json({ error: 'Send {"starter":true} or {"starter":false}' }, 400);
+
+  const updated = await drizzle(c.env.DB)
+    .update(jobs)
+    .set({ starter: parsed.data.starter })
+    .where(and(eq(jobs.id, c.req.param("id")), eq(jobs.userId, OWNER_ID), eq(jobs.status, "complete")))
+    .returning({ id: jobs.id });
+  return updated.length > 0 ? c.json(parsed.data) : c.json({ error: "Not found" }, 404);
+});
+
+app.get("/starters", async (c) => {
+  if (!(await getUserId(c))) return c.json({ error: "Unauthorized" }, 401);
+
+  const starters = await drizzle(c.env.DB)
+    .select({
+      jobId: jobs.id,
+      title: songInputs.title,
+      artist: songInputs.artist,
+      sourceLanguage: songInputs.sourceLanguage,
+      learnerLevel: songInputs.learnerLevel,
+    })
+    .from(jobs)
+    .innerJoin(songInputs, eq(songInputs.jobId, jobs.id))
+    .where(isStarter)
+    .orderBy(desc(jobs.createdAt))
+    .limit(MAX_LISTED_JOBS);
+  return c.json({ starters });
+});
+
+/** Gives the person their own copy of a starter lesson, which costs nothing and so has no daily limit. */
+app.post("/starters/:id", async (c) => {
+  const userId = await getUserId(c);
+  if (!userId) return c.json({ error: "Unauthorized" }, 401);
+
+  const db = drizzle(c.env.DB);
+  const starterId = c.req.param("id");
+  const [starter] = await db.select().from(jobs).where(and(eq(jobs.id, starterId), isStarter));
+  if (!starter) return c.json({ error: "That song is no longer offered. Pick another." }, 404);
+  if (starter.userId === userId) return c.json({ jobId: starterId });
+
+  const findCopy = async () => {
+    const [copy] = await db.select({ jobId: jobs.id }).from(jobs).where(and(eq(jobs.userId, userId), eq(jobs.copiedFrom, starterId)));
+    return copy;
+  };
+  const existing = await findCopy();
+  if (existing) return c.json(existing);
+
+  const [[song], [concepts], [plan]] = await Promise.all([
+    db.select().from(songInputs).where(eq(songInputs.jobId, starterId)),
+    db.select().from(extractedConcepts).where(eq(extractedConcepts.jobId, starterId)).orderBy(desc(extractedConcepts.createdAt)).limit(1),
+    db.select().from(learningPlans).where(eq(learningPlans.jobId, starterId)).orderBy(desc(learningPlans.createdAt)).limit(1),
+  ]);
+  const jobId = nanoid();
+  const now = new Date();
+  const own = () => ({ id: nanoid(), jobId, createdAt: now });
+  try {
+    await db.batch([
+      db.insert(jobs).values({ id: jobId, userId, status: "complete", createdAt: now, updatedAt: now, copiedFrom: starterId }),
+      db.insert(songInputs).values({ ...song, ...own() }),
+      db.insert(extractedConcepts).values({ ...concepts, ...own() }),
+      db.insert(learningPlans).values({ ...plan, ...own() }),
+    ]);
+  } catch (error) {
+    // A second tap can make the copy first.
+    const copy = await findCopy();
+    if (!copy) throw error;
+    return c.json(copy);
+  }
+  return c.json({ jobId }, 201);
 });
 
 const AnswerSchema = z.object({

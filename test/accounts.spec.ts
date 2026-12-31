@@ -3,6 +3,7 @@ import { makeSignature } from "better-auth/crypto";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { drizzle } from "drizzle-orm/d1";
 import { createAuth } from "../src/auth";
+import { extractedConcepts, jobs, learningPlans, markedAnswers, songInputs } from "../src/db/schema";
 import worker from "../src/index";
 import { findInvite, redeemInvite } from "../src/invites";
 
@@ -105,6 +106,42 @@ describe("accounts", () => {
     expect((await list(KEY)).map((job) => job.jobId)).not.toContain(jobId);
     expect((await get(`/jobs/${jobId}`, ana)).status).toBe(200);
     expect((await get(`/jobs/${jobId}`, ben)).status).toBe(404);
+  });
+
+  it("gives each person one copy of a starter lesson, which outlives the original", async () => {
+    const createdAt = new Date();
+    const id = "starter-lesson";
+    await db.batch([
+      db.insert(jobs).values({ id, status: "complete", starter: true, createdAt, updatedAt: createdAt }),
+      db.insert(songInputs).values({ id, jobId: id, title: "La Bamba", artist: "Traditional", ...SONG, learnerLevel: "B1", createdAt }),
+      db.insert(extractedConcepts).values({ id, jobId: id, promptVersion: "", data: '{"phrases":[]}', createdAt }),
+      db.insert(learningPlans).values({ id, jobId: id, promptVersion: "", data: '{"units":[]}', createdAt }),
+      db.insert(markedAnswers).values({ jobId: id, exercise: 0, answer: "private", verdict: "wrong", correction: "", feedback: "", updatedAt: createdAt }),
+    ]);
+    const [ana, ben] = [await signedIn({ for: "friend", name: "Ana" }), await signedIn({ for: "friend", name: "Ben" })];
+    const open = async (headers: HeadersInit) => (await (await post(`/starters/${id}`, {}, headers)).json<{ jobId: string }>()).jobId;
+
+    const [first, second] = await Promise.all([open(ana), open(ana)]);
+    expect(second).toBe(first);
+    expect(await open(ana)).toBe(first);
+    expect(await open(ben)).not.toBe(first);
+
+    const change = await worker.fetch(
+      new Request(`${ORIGIN}/jobs/${first}/starter`, { method: "PUT", body: '{"starter":true}', headers: ana }),
+      env,
+      createExecutionContext(),
+    );
+    expect(change.status).toBe(403);
+
+    await worker.fetch(new Request(`${ORIGIN}/jobs/${id}`, { method: "DELETE", headers: KEY }), env, createExecutionContext());
+    expect(await (await get(`/jobs/${first}`, ana)).json()).toMatchObject({
+      status: "complete",
+      starter: false,
+      song: { title: "La Bamba", learnerLevel: "B1" },
+      concepts: { phrases: [] },
+      plan: { units: [] },
+      answers: [],
+    });
   });
 
   it("shows the owner the lessons made with the API key", async () => {

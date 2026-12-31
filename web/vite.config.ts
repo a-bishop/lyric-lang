@@ -5,5 +5,5 @@ const WORKER = "http://127.0.0.1:8787";
 
 export default defineConfig({
   plugins: [svelte()],
-  server: { proxy: { "/ingest": WORKER, "/jobs": WORKER, "/lyrics": WORKER, "/invites": WORKER, "/auth": WORKER } },
+  server: { proxy: { "/ingest": WORKER, "/jobs": WORKER, "/lyrics": WORKER, "/starters": WORKER, "/invites": WORKER, "/auth": WORKER } },
 });

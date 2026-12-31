@@ -1,18 +1,9 @@
 <script lang="ts">
   import { CEFR_LEVELS, type CefrLevel, type LyricsMatch } from "../../src/types";
-  import { createLesson, findLyrics, SignedOutError } from "./api";
+  import { createLesson, findLyrics, listStarters, openStarter, SignedOutError, type Starter } from "./api";
   import { detectLanguage, LANGUAGES } from "./language";
   import { languageCode } from "./lesson";
 
-  /** For people who can't think of a song. LRCLIB has the lyrics of each. */
-  const SUGGESTIONS = [
-    { title: "La Llorona", artist: "Chavela Vargas", language: "Spanish" },
-    { title: "Clandestino", artist: "Manu Chao", language: "Spanish" },
-    { title: "Mas Que Nada", artist: "Jorge Ben", language: "Brazilian Portuguese" },
-    { title: "Asa Branca", artist: "Luiz Gonzaga", language: "Brazilian Portuguese" },
-    { title: "99 Luftballons", artist: "Nena", language: "German" },
-    { title: "Dickes B", artist: "Seeed", language: "German" },
-  ];
   const LEVELS: Record<CefrLevel, string> = {
     A1: "I'm new, or know a few words",
     A2: "I can manage simple, everyday phrases",
@@ -47,6 +38,15 @@
   let chosen = $state(false);
   let error = $state("");
   let busy = $state(false);
+  let starters = $state<Starter[]>([]);
+  /** The starter song that was tapped, while its lesson is copied. */
+  let opening = $state<string>();
+  let startError = $state("");
+
+  listStarters().then(
+    (found) => (starters = found),
+    () => {}, // The search works without them.
+  );
 
   const options = $derived(
     [...new Set([...LANGUAGES, detected, naming ? undefined : language])].filter((name) => name && name !== "English") as string[],
@@ -99,10 +99,18 @@
     if (matches?.length === 1 && !typing && location.hash === "#new") choose(matches[0]);
   }
 
-  function searchFor({ title, artist }: { title: string; artist: string }) {
-    query = `${title} ${artist}`;
-    scrollTo(0, 0);
-    return search();
+  async function start({ jobId }: Starter) {
+    opening = jobId;
+    startError = "";
+    try {
+      const own = await openStarter(jobId);
+      // The person may have moved on while the lesson was copied.
+      if (!typing && location.hash === "#new") location.replace(`#lesson/${own.jobId}`);
+    } catch (cause) {
+      if (cause instanceof SignedOutError) onSignedOut();
+      else startError = (cause as Error).message;
+    }
+    opening = undefined;
   }
 
   /** Adds a step to the browser's history, so that swiping back returns to the search. */
@@ -188,14 +196,17 @@
       {/if}
     </div>
     <button class="secondary own" onclick={pasteOwn}>Paste the lyrics myself</button>
-    {#if !matches && !searching}
+    {#if starters.length > 0 && !matches && !searching}
       <h2 class="results">Or start with one of these</h2>
+      <p class="help">These lessons are ready to open.</p>
+      {#if startError}<p class="error" role="alert">{startError}</p>{/if}
       <ul class="picks">
-        {#each SUGGESTIONS as song (song.title)}
+        {#each starters as song (song.jobId)}
           <li>
-            <button onclick={() => searchFor(song)}>
+            <button onclick={() => start(song)} disabled={opening !== undefined}>
               <strong>{song.title}</strong>
-              <span>{song.artist}, in {song.language}</span>
+              <span>{song.artist}</span>
+              <span>{opening === song.jobId ? "Opening…" : [song.sourceLanguage, song.learnerLevel].filter(Boolean).join(", ")}</span>
             </button>
           </li>
         {/each}

@@ -15,8 +15,11 @@ export interface JobSummary {
   score: { right: number; total: number } | null;
 }
 
+/** A finished lesson that the owner offers to everyone. */
+export type Starter = Pick<JobSummary, "jobId" | "title" | "artist" | "sourceLanguage" | "learnerLevel">;
+
 export type Lesson = { jobId: string; song: SongInput } & (
-  | { status: "complete"; concepts: StoredConcepts; plan: LearningPlan; answers: MarkedAnswer[] }
+  | { status: "complete"; concepts: StoredConcepts; plan: LearningPlan; answers: MarkedAnswer[]; starter?: boolean }
   | { status: "pending" | "processing" | "failed" }
 );
 
@@ -65,6 +68,15 @@ export async function checkAnswer(jobId: string, exercise: number, answer: strin
 /** note is a Note's speech value, such as "phrase/2". */
 export const speechUrl = (jobId: string, note: string): string =>
   findExample(jobId) ? exampleSpeechUrl(jobId, note) : `/jobs/${encodeURIComponent(jobId)}/speech/${note}`;
+
+export const listStarters = async (): Promise<Starter[]> => (await request<{ starters: Starter[] }>("/starters")).starters;
+
+/** Returns the person's own copy of the lesson. */
+export const openStarter = (jobId: string): Promise<{ jobId: string }> =>
+  request(`/starters/${encodeURIComponent(jobId)}`, { method: "POST" });
+
+export const setStarter = (jobId: string, starter: boolean): Promise<{ starter: boolean }> =>
+  request(`/jobs/${encodeURIComponent(jobId)}/starter`, { method: "PUT", body: JSON.stringify({ starter }) });
 
 export const removeLesson = (jobId: string): Promise<unknown> =>
   request(`/jobs/${encodeURIComponent(jobId)}`, { method: "DELETE" });

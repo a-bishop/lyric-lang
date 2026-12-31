@@ -118,6 +118,7 @@ summary { padding: 0.625rem 0; font-weight: 600; cursor: pointer; }
 .options .chip { gap: 0.75rem; }
 .score { font-size: 2.5rem; font-weight: 800; line-height: 1; letter-spacing: -0.02em; }
 .picks { display: grid; gap: 0.625rem; }
+.help + .picks { margin-top: 0.75rem; }
 .picks button { display: grid; gap: 0.125rem; width: 100%; padding: 0.875rem 1rem; text-align: left; background: var(--paper); border: 0; }
 .picks span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 .picks .first-line { font-style: italic; }

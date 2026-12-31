@@ -1,5 +1,5 @@
 import { CEFR_LEVELS } from "../types";
-import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { index, integer, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 export * from "./auth-schema";
 
@@ -17,19 +17,28 @@ export const invites = sqliteTable("invites", {
   usedAt: integer("used_at", { mode: "timestamp" }),
 });
 
-export const jobs = sqliteTable("jobs", {
-  id: text("id").primaryKey(),
-  userId: text("user_id").notNull().default(OWNER_ID),
-  status: text("status", {
-    enum: ["pending", "processing", "complete", "failed"],
-  })
-    .notNull()
-    .default("pending"),
-  createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
-  updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
-  errorMessage: text("error_message"),
-  retryCount: integer("retry_count").notNull().default(0),
-});
+export const jobs = sqliteTable(
+  "jobs",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id").notNull().default(OWNER_ID),
+    status: text("status", {
+      enum: ["pending", "processing", "complete", "failed"],
+    })
+      .notNull()
+      .default("pending"),
+    createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
+    errorMessage: text("error_message"),
+    retryCount: integer("retry_count").notNull().default(0),
+    /** The owner offers this lesson to everyone who starts a new one. */
+    starter: integer("starter", { mode: "boolean" }).notNull().default(false),
+    /** The starter lesson this is a copy of. Not a reference, because the copy outlives it. */
+    copiedFrom: text("copied_from"),
+  },
+  // Rows without copiedFrom never clash, because SQLite treats nulls as different.
+  (table) => [uniqueIndex("jobs_one_copy_each_idx").on(table.userId, table.copiedFrom)],
+);
 
 export const songInputs = sqliteTable("song_inputs", {
   id: text("id").primaryKey(),

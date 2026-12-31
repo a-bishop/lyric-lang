@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { getLesson, removeLesson, SignedOutError, type Lesson } from "./api";
+  import { getLesson, removeLesson, setStarter, SignedOutError, type Lesson } from "./api";
   import { findExample } from "./examples";
   import { answersKey, explainLines, languageCode, listenLink, notesFrom, translatedTitle } from "./lesson";
   import Lyrics from "./Lyrics.svelte";
@@ -9,7 +9,7 @@
   const POLL_MS = 3000;
   const TABS = ["Lyrics", "Notes", "Practice"] as const;
 
-  let { jobId, home = "songs", onSignedOut }: { jobId: string; home?: string; onSignedOut: () => void } = $props();
+  let { jobId, home = "songs", isOwner = false, onSignedOut }: { jobId: string; home?: string; isOwner?: boolean; onSignedOut: () => void } = $props();
   const isExample = $derived(findExample(jobId) !== undefined);
   let lesson = $state<Lesson>();
   let error = $state("");
@@ -17,6 +17,8 @@
   let showTranslation = $state(false);
   let removing = $state(false);
   let removeError = $state("");
+  let savingStarter = $state(false);
+  let starterError = $state("");
 
   const code = $derived(lesson && languageCode(lesson.song.sourceLanguage));
   const listen = $derived(lesson && listenLink(lesson.song));
@@ -49,6 +51,19 @@
       clearTimeout(timer);
     };
   });
+
+  async function toggleStarter() {
+    if (lesson?.status !== "complete") return;
+    savingStarter = true;
+    starterError = "";
+    try {
+      lesson.starter = (await setStarter(jobId, !lesson.starter)).starter;
+    } catch (cause) {
+      if (cause instanceof SignedOutError) onSignedOut();
+      else starterError = (cause as Error).message;
+    }
+    savingStarter = false;
+  }
 
   async function remove() {
     if (!confirm(`Remove “${lesson?.song.title}”? Its lesson and your answers go too.`)) return;
@@ -108,6 +123,13 @@
         </div>
       {/if}
       <Lyrics {jobId} {lines} lang={code} {showTranslation} />
+      {#if isOwner && lesson.status === "complete"}
+        <button class="secondary remove" role="switch" aria-checked={lesson.starter === true} onclick={toggleStarter} disabled={savingStarter}>
+          Show as a starter song: {lesson.starter ? "on" : "off"}
+        </button>
+        <p class="help">Starter songs are offered to everyone you invite, on the New lesson page.</p>
+        {#if starterError}<p class="error" role="alert">{starterError}</p>{/if}
+      {/if}
       {#if removeError}<p class="error" role="alert">{removeError}</p>{/if}
       {#if isExample}
         {#if home}
