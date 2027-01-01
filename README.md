@@ -80,7 +80,7 @@ Passkeys belong to the site's domain, so after a domain change everyone needs a 
 
 **GET /jobs/:id/speech/phrase/:index**
 - Returns a WAV recording of the phrase. Older lessons use `/speech/vocabulary/:index` for a term and `/speech/grammar/:index` for a grammar pattern's line from the song
-- Each text is recorded once, stored in D1 and shared by all lessons
+- Each text is recorded once, stored in R2 and shared by all lessons. Recordings made before R2 was used move there from D1 the next time they are played
 
 **GET /lyrics?q=...**
 - Finds lyrics from a song and artist, or from a YouTube or Spotify link
@@ -107,6 +107,7 @@ Passkeys belong to the site's domain, so after a domain change everyone needs a 
 
 - **Runtime:** Cloudflare Workers
 - **Database:** D1 (SQLite)
+- **Recordings:** R2
 - **LLM:** OpenAI (gpt-6.2-sol for extraction, gpt-6-luna for translation, planning and marking, gpt-audio-1.5 for recordings)
 - **Framework:** Hono + Drizzle ORM + AI SDK
 - **Front end:** Svelte + Vite
@@ -159,11 +160,11 @@ Scores for one song vary between runs, so compare totals, and run the eval more 
 
 ### Deployment
 
-When a change reaches `main` and the tests pass, CI applies pending D1 migrations, creates any missing queues and the `BETTER_AUTH_SECRET` that signs sessions, and then deploys the Worker. If a step fails, the ones after it are skipped.
+When a change reaches `main` and the tests pass, CI applies pending D1 migrations, creates any missing queues, the R2 bucket for recordings and the `BETTER_AUTH_SECRET` that signs sessions, and then deploys the Worker. If a step fails, the ones after it are skipped.
 
 The previous Worker version stays live while migrations run, so a migration must also work with it: add columns or tables first, and remove old ones only after the code that uses them is gone.
 
-The job needs two GitHub Actions secrets: `CLOUDFLARE_ACCOUNT_ID`, and `CLOUDFLARE_API_TOKEN` with permission to edit D1, Workers Scripts and Queues.
+The job needs two GitHub Actions secrets: `CLOUDFLARE_ACCOUNT_ID`, and `CLOUDFLARE_API_TOKEN` with permission to edit D1, Workers Scripts, Queues and Workers R2 Storage. R2 must also be turned on for the Cloudflare account.
 
 ## TODOs / Future Work
 

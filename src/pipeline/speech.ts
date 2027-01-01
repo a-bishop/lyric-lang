@@ -39,8 +39,8 @@ interface SpeechResponse {
   usage?: { prompt_tokens?: number; completion_tokens?: number };
 }
 
-/** Records text as base64 PCM. The AI SDK has no support for models that answer with audio. */
-export async function recordSpeech(text: string, language: string, apiKey: string): Promise<{ pcm: string; log: LlmLog }> {
+/** Records text as PCM: 24 kHz, 16-bit, mono. The AI SDK has no support for models that answer with audio. */
+export async function recordSpeech(text: string, language: string, apiKey: string): Promise<{ pcm: Uint8Array; log: LlmLog }> {
   const system = speechPrompt(language);
   return withRetry(
     async () => {
@@ -78,15 +78,14 @@ export async function recordSpeech(text: string, language: string, apiKey: strin
         rawRequest: JSON.stringify({ model: SPEECH_MODEL, system, prompt: text }),
         rawResponse: JSON.stringify({ transcript: audio.transcript, usage }),
       };
-      return { pcm: audio.data, log };
+      return { pcm: Buffer.from(audio.data, "base64"), log };
     },
     { maxRetries: 2 },
   );
 }
 
-/** Wraps base64 PCM in a WAV file that starts with a short silence. */
-export function toWav(pcm: string): Uint8Array<ArrayBuffer> {
-  const samples = Buffer.from(pcm, "base64");
+/** Wraps PCM in a WAV file that starts with a short silence. */
+export function toWav(samples: Uint8Array): Uint8Array<ArrayBuffer> {
   const dataBytes = SILENCE_BYTES + samples.length;
   const wav = new Uint8Array(WAV_HEADER_BYTES + dataBytes);
   const header = new DataView(wav.buffer);

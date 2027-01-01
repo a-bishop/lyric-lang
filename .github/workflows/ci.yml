@@ -52,6 +52,8 @@ jobs:
           for queue in lyric-jobs lyric-jobs-dlq; do
             npx wrangler queues info "$queue" || npx wrangler queues create "$queue"
           done
+      - name: Create missing recordings bucket
+        run: npx wrangler r2 bucket info lyric-lang-recordings || npx wrangler r2 bucket create lyric-lang-recordings
       - name: Create missing session secret
         run: |
           secrets=$(npx wrangler secret list --format json)

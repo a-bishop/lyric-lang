@@ -399,6 +399,25 @@ app.post("/jobs/:id/answers", async (c) => {
   return c.json({ exercise: position, answer, ...mark });
 });
 
+/** A saved recording. One still in the database is moved to R2, so it is never recorded or paid for again. */
+async function loadRecording(env: Env, db: Db, id: string): Promise<Uint8Array | undefined> {
+  // The database goes first: a recording that has just left it is certain to be in R2.
+  const [old] = await db.select().from(speechClips).where(eq(speechClips.id, id));
+  if (!old) {
+    const object = await env.RECORDINGS.get(id);
+    return object ? new Uint8Array(await object.arrayBuffer()) : undefined;
+  }
+  const pcm = Buffer.from(old.pcm, "base64");
+  try {
+    await env.RECORDINGS.put(id, pcm);
+    await db.delete(speechClips).where(eq(speechClips.id, id));
+  } catch (error) {
+    // It can still be played, and the next listen tries again.
+    createLogger().error("Could not move a recording to R2", { error: String(error) });
+  }
+  return pcm;
+}
+
 app.get("/jobs/:id/speech/:kind{phrase|vocabulary|grammar}/:index{[0-9]+}", async (c) => {
   const userId = await getUserId(c);
   if (!userId) return c.json({ error: "Unauthorized" }, 401);
@@ -414,18 +433,16 @@ app.get("/jobs/:id/speech/:kind{phrase|vocabulary|grammar}/:index{[0-9]+}", asyn
   const { sourceLanguage } = await loadSong(db, jobId);
   const id = await clipId(text, sourceLanguage);
   const range = c.req.header("Range");
-  const [stored] = await db.select().from(speechClips).where(eq(speechClips.id, id));
-  if (stored) return audioResponse(toWav(stored.pcm), range);
+  const stored = await loadRecording(c.env, db, id);
+  if (stored) return audioResponse(toWav(stored), range);
 
   if (!(await allowPaidRequest(db, userId, "speech"))) {
     return c.json({ error: "You've made as many recordings as you can today. Try again tomorrow." }, 429);
   }
   try {
     const { pcm, log } = await recordSpeech(text, sourceLanguage, c.env.OPENAI_API_KEY);
-    await db.batch([
-      db.insert(speechClips).values({ id, pcm, createdAt: new Date() }).onConflictDoNothing(),
-      insertLlmLog(db, jobId, "speech", log),
-    ]);
+    await c.env.RECORDINGS.put(id, pcm);
+    await insertLlmLog(db, jobId, "speech", log);
     return audioResponse(toWav(pcm), range);
   } catch (error) {
     createLogger(jobId).error("Could not record speech", { error: String(error) });

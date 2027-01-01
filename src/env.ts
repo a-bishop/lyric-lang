@@ -1,5 +1,7 @@
 export interface Env {
   DB: D1Database;
+  /** Recordings as raw PCM, named by clipId. */
+  RECORDINGS: R2Bucket;
   /** The built front end. */
   ASSETS: Fetcher;
   JOB_QUEUE: Queue;
