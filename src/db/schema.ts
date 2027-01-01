@@ -94,7 +94,7 @@ export const markedAnswers = sqliteTable(
   (table) => [primaryKey({ columns: [table.jobId, table.exercise] })],
 );
 
-/** Recordings, shared by every lesson that needs the same text spoken. */
+/** Recordings made before they were kept in R2. Each moves there the next time it is played. */
 export const speechClips = sqliteTable("speech_clips", {
   id: text("id").primaryKey(),
   /** Base64, 24 kHz 16-bit mono. */

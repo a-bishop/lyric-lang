@@ -18,6 +18,10 @@ database_name = "lyric-lang"
 database_id = "d18a09db-ec9c-4ea0-8824-3c2865713d8f"
 migrations_dir = "src/db/migrations"
 
+[[r2_buckets]]
+binding = "RECORDINGS"
+bucket_name = "lyric-lang-recordings"
+
 [[queues.producers]]
 binding = "JOB_QUEUE"
 queue = "lyric-jobs"

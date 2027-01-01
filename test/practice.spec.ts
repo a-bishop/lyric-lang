@@ -3,9 +3,9 @@ import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { nanoid } from "nanoid";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { extractedConcepts, jobs, learningPlans, llmLogs, markedAnswers, paidRequests, songInputs } from "../src/db/schema";
+import { extractedConcepts, jobs, learningPlans, llmLogs, markedAnswers, paidRequests, songInputs, speechClips } from "../src/db/schema";
 import worker from "../src/index";
-import { spokenText } from "../src/pipeline/speech";
+import { clipId, spokenText } from "../src/pipeline/speech";
 import type { Exercise, ExtractedConcepts, StoredConcepts, WordConcepts } from "../src/types";
 
 const KEY = { Authorization: "Bearer test-api-key" };
@@ -215,6 +215,46 @@ describe("listening to a note", () => {
     const second = await call(`/jobs/${await lesson()}/speech/grammar/0`);
     expect(mock).toHaveBeenCalledTimes(1);
     expect(await second.arrayBuffer()).toEqual(await first.arrayBuffer());
+  });
+
+  it("stores new recordings in R2 and not in the database", async () => {
+    says("não soube remar");
+    await call(`/jobs/${await lesson()}/speech/grammar/0`);
+    const stored = await env.RECORDINGS.get(await clipId("não soube remar", "Brazilian Portuguese"));
+    expect(new Uint8Array(await stored!.arrayBuffer())).toEqual(new Uint8Array([1, 2, 3, 4]));
+    expect(await db.select().from(speechClips)).toEqual([]);
+  });
+
+  describe("recorded before R2 was used", () => {
+    const old = async () => {
+      const id = await clipId("não soube remar", "Brazilian Portuguese");
+      await db.insert(speechClips).values({ id, pcm: PCM, createdAt: new Date() });
+      return { id, path: `/jobs/${await lesson()}/speech/grammar/0` };
+    };
+    const lastBytes = async (response: Response) => new Uint8Array(await response.arrayBuffer()).slice(-4);
+
+    it("moves to R2 when played, without a paid request", async () => {
+      const { id, path } = await old();
+      // No model reply is set up, so recording again would fail.
+      for (let listen = 0; listen < 2; listen++) {
+        const response = await call(path);
+        expect(response.status).toBe(200);
+        expect(await lastBytes(response)).toEqual(new Uint8Array([1, 2, 3, 4]));
+      }
+      expect(await (await env.RECORDINGS.get(id))!.arrayBuffer()).toHaveProperty("byteLength", 4);
+      expect(await db.select().from(speechClips)).toEqual([]);
+      expect(await db.select().from(paidRequests)).toEqual([]);
+    });
+
+    it("still plays and stays in the database when R2 cannot save it", async () => {
+      const { path } = await old();
+      const put = vi.spyOn(env.RECORDINGS, "put").mockRejectedValue(new Error("unavailable"));
+      const response = await call(path);
+      put.mockRestore();
+      expect(response.status).toBe(200);
+      expect(await lastBytes(response)).toEqual(new Uint8Array([1, 2, 3, 4]));
+      expect(await db.select().from(speechClips)).toHaveLength(1);
+    });
   });
 
   it("answers the range requests Safari needs", async () => {
